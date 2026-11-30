@@ -3,6 +3,603 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.24.2 (2026-11-30)
+
+### New
+
+- **A check is benchmarked before it ships** (`common/gates.md`). `bench`
+  measures a check's time and, behind a meter, each model call, turn and
+  token. `check-cost` refuses a changed check with no benchmark, a ceiling
+  passed, and a model call that names no model, loads MCP servers, prints
+  no JSON or has no time limit. It runs in pre-commit and lint. A
+  project's own checks are the ones in `CHECK_FILES`.
+
+- **check-contracts asks 20 times at most in one run** (`CONTRACTS_CALLS`).
+  Over it, nothing is asked, and it says how many calls and about how many
+  tokens the run would take. A commit of many changed files may be refused
+  after this update: commit fewer at once, or allow the number it names.
+  `lint` never asks the model, by hand either. Kept verdicts stay valid.
+
+### Fixed
+
+- **1.24.1's numbers.** It said each turn carried 201,344 tokens. That was
+  a call of one turn. Measured on one file with `bench`, a call took
+  644,632 tokens with the MCP servers, and 130,016 without.
+
+## 1.24.1 (2026-11-30)
+
+### Fixed
+
+- **check-contracts asks without the machine's MCP servers.** Each turn of
+  a call carried every MCP tool: 201,344 tokens of context on one machine,
+  16,019 without them. Kept verdicts stay valid.
+
+## 1.24.0 (2026-11-30)
+
+### New
+
+- **Typed code** (`common/typed-code.md`). A type says what it holds: no
+  map for a structure, no string for a closed set, no bare number for a
+  time or an ID, no pair or packed string for a record. `check-types`
+  finds them in Kotlin, Java, Swift, JavaScript, TypeScript and Rust, in
+  lint, pre-commit and the Claude hook. A project with findings runs
+  `check-types --write-baseline` once after this update, and lists the
+  files that read an outside format in `.practices/types-boundary`.
+  Such a file may hold raw values, nothing more. No exclude hides code from
+  it: vendored code is named in `.gitattributes`. Its baseline grows only
+  with a kit update, and its last line counts what was left out.
+
+- **An exemption is a line, never a file** (`common/gates.md`). An exemption
+  names what it allows, and the rest of the file is still checked.
+  check-simple, check-english and check-site now end with the files an
+  exclude left out, by folder.
+
+- **check-contracts asks Sonnet, and in pre-commit.** The kit named no
+  model, so it asked the CLI's own default. `CONTRACTS_MODEL` is `sonnet`
+  now and `CONTRACTS_TIMEOUT` 900. claude-hook runs its first layer only;
+  the model is asked before a commit and by hand. A project's own settings
+  stay. A changed model asks each file once again.
+
+- **check-simple leaves a one-value type alone**: a parameter whose type
+  holds one value isn't asked to become that value.
+
+- **What a check writes** (`common/scratch.md`). `scratch` gives a run its
+  folder on the machine's scratch disk (`~/.config/practices/scratch`) and
+  sweeps ended runs. check-ui's Chrome downloads nothing and keeps its
+  profile there: 33 MB a start instead of 132. `check-scratch` holds a
+  project's own scripts to it.
+
+## 1.23.1 (2026-11-30)
+
+### Fixed
+
+- **A block's pieces round only its outer corners** (`ui/visual-craft.md`).
+  `check-ui` (corner) finds a surface rounded where it meets a square one
+  with the same span, under 4 px away: a notch in the block's side. A
+  board drew a fold with its own radius under a square row, and every
+  check passed. A board with such a notch fails after this update: square
+  the shared edge, or mark it `data-allow="corner: …"` with a reason.
+
+## 1.23.0 (2026-11-29)
+
+### New
+
+- **Working in someone else's project** (`common/outside-projects.md`).
+  The identity is the maintainer's. Faults come first, then two drawn
+  options. The account, the commit email and the fork's owner are agreed
+  before the push, and the kit stays out of their repository.
+- **Icons come from the drawn family.** `check-ui` (family) finds an icon
+  font's glyph and a drawing that names its stock set. On a board that
+  declares its family (`data-family`), it finds a glyph from anywhere
+  else. A board that uses an icon font fails after this update.
+- **Adoption says what is off** (`common/gates.md`). `bin/install` ends
+  with each gate that isn't wired and how to turn it on.
+- **Keeping an identity is a list** (`ui/identity-pass.md`): each item
+  kept, redrawn or replaced, and an unnamed one is a question.
+- **Quieter is never less readable at a glance**, and **the longest value
+  the code accepts** (`ui/visual-craft.md`).
+- **A review's brief holds the owner's goals, not the author's choices**
+  (`ui/design-before-build.md`).
+
+### Fixed
+
+- **A git-ignored board is measured.** `check-ui` and `check-page` called
+  an ignored design folder "nothing to measure", and passed. A folder is
+  left out with an exclude in `UI_BOARDS` or `UI_PAGES`.
+- **An icon class that draws nothing is no icon.** `check-ui` (icon) took
+  `<i class="icon-plus">` without its font for one.
+
+## 1.22.0 (2026-11-29)
+
+### New
+
+- **The app loads it by itself** (`common/it-just-works.md`). No button
+  asks the person to load what the screen is for. `check-ui` (load) finds
+  one on a design board, `check-views` (load) in Swift, by its words (each
+  language's `loadButtons`) or as the only caller of a `load…()`. Both run
+  in claude-hook, Stop and pre-commit.
+
+### Better
+
+- **`check-contracts` finds what it missed**. Each line that could hold a
+  guard gets its own verdict, with the project's specification in view
+  (`CONTRACTS_SPECS`). Sonnet went from 20 of 47 guards Opus found to 44,
+  and 29 of 32 on files the prompt wasn't written against.
+- **`check-contracts` judges only the functions that changed** when the
+  hooks name files, so a small change in a big file asks little.
+- **The contracts baseline holds each guard by its line**. A model's miss
+  no longer lowers it. `--write-baseline` writes the new form; a baseline
+  with counts per file still works.
+
+## 1.21.0 (2026-11-29)
+
+### New
+
+- **A product's website states its facts** (`common/product-site.md`).
+  The new `check-site` reads each page with JSON-LD: a price or a system
+  version it claims must be in the text the page serves, not drawn by a
+  script. It also compares the prices with the `llms.txt` beside the
+  page. And it finds a `robots.txt` that shuts out a search or answer
+  crawler. It runs in lint, pre-commit and claude-hook. A project with
+  no such files isn't touched; a site that draws its prices with a
+  script fails its gate after this update.
+- **A way back is a button you can see** (`ui/visual-craft.md`). A
+  gesture, such as a swipe from the edge, is never the only way back or
+  out of a screen. `check-views` finds in Swift files a swipe from the
+  screen's edge that calls what no `Button` in the project calls.
+  It runs in lint, claude-hook, Stop and pre-commit.
+
+## 1.20.0 (2026-11-28)
+
+### New
+
+- **Simple code: KISS first, SOLID so it never turns to spaghetti**
+  (`common/simple-code.md`), in main code and tests alike. The new
+  `check-simple` holds each function under its ceilings: complexity 10,
+  nesting 3, 60 lines of code and 4 parameters. It finds a body wrapped
+  in one `if` where an early return belongs. It also finds a parameter
+  taken whole and read for one member only: the function takes that
+  value instead. It reads Java, Kotlin, Swift, JavaScript, TypeScript,
+  Rust, Go and Python.
+- **Trust the contract.** The new `check-contracts` fails on a guard
+  against what the called code already rules out. First, it checks each
+  language's own rule against a condition its types settle is on as an
+  error: ESLint's `no-unnecessary-condition`, Kotlin's and Swift's
+  warnings as errors, Java's Error Prone with NullAway. Then it gives
+  the claude CLI each file with the contracts its calls lead to: the
+  OpenAPI schemas and operations it names, and the docs and bodies of
+  the functions it calls. The model names each guard a quoted contract
+  rules out. Verdicts are cached by content, and the check fails closed.
+- Both run in pre-commit and claude-hook; `check-contracts` asks the
+  model only before the turn ends, never after each edit. Expect a
+  project with long functions or a language rule off to fail its gate
+  after this update. Record today's code with
+  `check-simple --write-baseline` and `check-contracts --write-baseline`,
+  and turn the language rules on.
+
+## 1.19.0 (2026-11-28)
+
+### New
+
+- **Code is in English, even when the product isn't**
+  (`common/english-code.md`). Identifiers, files and folders, events,
+  screens, design boards, stories, assets, keys and test names are
+  English; the translations and the copy stay in the product's language.
+  The new `check-english` fails on a name or a path with a letter outside
+  ASCII. With a word list of the product's language in
+  `.practices/foreign-words`, it also fails on a listed word in a name, a
+  path or a key-shaped string (`NocJemne.dc.html`, `akce.title`,
+  `zacatekNarozeni`). A string with spaces, or one equal to a
+  translation's value, is copy. It runs in lint, claude-hook and
+  pre-commit. To turn on the word list, copy the Czech starter,
+  `.practices/docs/templates/foreign-words.cs.example`. A project with
+  names to rename runs `check-english --write-baseline` once and lowers
+  the baseline as it renames. Expect a project with names in another
+  language to fail its gate after this update until it does one or the
+  other.
+
+## 1.18.0 (2026-11-27)
+
+### Changed
+
+- **Committing straight to the shared branch: the full run gates the push,
+  not each commit** (common/gates.md, "A subset iterates; only the full
+  run gates"). Each commit lands after the subset it touches passes; the
+  full set runs once before `git push`. Scops ran a 10-minute full set on
+  every screen's commit.
+
+## 1.17.1 (2026-11-27)
+
+### Fixed
+
+- **"Feedback is asked in a questionnaire" is a gate now.** 1.17.0 shipped
+  it as an instruction only, which nothing checked. The new `check-asked`
+  runs from `claude-hook` when the agent's turn ends: it reads the
+  session's transcript, and a last message that asks in prose (a
+  "Decisions for you" heading, a closing question, two or more questions,
+  "say if", "let me know which"), in a turn that never opened the question
+  dialog, sends the agent back to ask there. Quoted speech, code and block
+  quotes aren't read; blocked twice on the same message, the agent may
+  stop, and the person is told. Nothing to set up: the Stop hook is
+  already in `.claude/settings.json`. Expect an agent to be sent back once
+  when it ends a turn on "Want me to…?".
+
+## 1.17.0 (2026-11-27)
+
+### New
+
+- **Feedback is asked in a questionnaire** (`common/agent-working-rules.md`).
+  When the agent needs an answer, it asks in its question dialog, never in
+  the prose of a report: options, the recommended one first. It chooses
+  one questionnaire of several steps for independent questions, or one
+  question after another when an answer changes the next. Review only:
+  no script sees the dialog.
+
+## 1.16.1 (2026-11-25)
+
+### Fixed
+
+- `check-ui` takes `data-allow="reviewed: …"`, check-page's mark for a
+  page with no mock, as a rule. 1.16.0 refused it on a proposal page,
+  which both checks read.
+
+## 1.16.0 (2026-11-25)
+
+### New
+
+- **A joined line breaks between its parts** (`ui/visual-craft.md`).
+  "this week · 18 in all" keeps to one line where it fits, and gives each
+  part a line of its own, without the dot, where it doesn't; a dot inside
+  a sentence is tied with no-break spaces. The new `check-views` (join) reads
+  Swift for a `Text` that joins parts with " · " or " | " and may wrap (no
+  `.lineLimit(1)`), in lint, claude-hook and pre-commit; `check-ui`
+  (join) measures the same on design boards. A quoted dot is marked
+  `practices-allow join: <reason>` or `data-allow="join: …"`. Expect
+  findings in apps whose captions join parts with a dot.
+- **Alike buttons stacked become one block** (`ui/visual-craft.md`). Two
+  buttons that look alike, one under the other with nothing between,
+  read as one button twice. Both answers to one question become one
+  block, a hairline between; otherwise a word ("or") or a different look
+  sets them apart. `check-views` (stack) reads Swift for two `Button`s in
+  the same style one straight after the other; `check-ui` (stack)
+  measures boards.
+- **A time turns on a wheel; a menu holds a handful** (`ui/pickers.md`).
+  A time is picked on the platform's time picker, a list built from data
+  on a wheel or a list screen. `check-views` (menu) finds a `Menu`, or a
+  `Picker` that isn't a wheel, built from a `ForEach`; `check-ui` (menu)
+  finds a menu of more than 12 choices on a board.
+- **A box has no stripe down one side** (`ui/visual-craft.md`). A thick
+  stripe down one edge is a generic callout's accent; the product says it
+  with its own sign (its chip or badge, an icon) or the box's whole tone.
+  `check-views` (stripe) finds an overlay along one edge 2 to 6 pt thick;
+  `check-ui` (stripe) finds a box with its own ground and a thick border
+  on one side only, or an inset shadow that draws one.
+- **Every mock is critiqued before it's shown, and again after it
+  changes** (`ui/design-before-build.md`). `check-page` (reviewed) wants
+  every screen mock marked `data-mock="<name>"` with
+  `data-reviewed="<reviewer> <YYYY-MM-DD> <hash>"`; the finding gives the
+  hash, and a mock edited since its review is flagged. A page with no
+  mock says why: `<body data-allow="reviewed: <the reason>">`. Expect a
+  finding on every proposal and review page until its mocks are
+  critiqued and marked.
+- `check-views` reads SwiftUI for these three rules, in lint, claude-hook
+  and pre-commit.
+
+## 1.15.1 (2026-11-25)
+
+### Underneath
+
+- **1.15.0, released from a green main.** CI on 1.15.0's release commit
+  failed on macOS: headless Chrome gave no answer to `Runtime.enable` in
+  60 s, before any board was drawn. check-ui and check-page now enable
+  Chrome's domains inside the page's three tries, each in a fresh page,
+  and say so on stderr (`common/testing.md`, "A stuck renderer is asked
+  once more"). Projects get exactly 1.15.0's rules and checks.
+
+## 1.15.0 (2026-11-25)
+
+### New
+
+- **Every screen state is audited before it's built**
+  (`mobile/app-review.md`). `check-ui-tests` reads the app's Swift for
+  launch switches (`arguments.contains("-AcmeTour")`, or the app's own
+  `UITEST_STATES`) and fails on one that no UI test running the
+  accessibility audit passes. A switch that draws no screen says
+  `practices-allow audit: <reason>`; states from before the rule go in
+  `.practices/unaudited-states`, a ratchet. Write the test first: the
+  gate fails as soon as the app reads a new switch.
+- **An audit exception names its element** (`mobile/app-review.md`).
+  `check-ui-tests` fails on an audit closure that returns true on the
+  audit type alone, which turns that check off for the whole app.
+
+### Changed
+
+- **The audit keeps a picture of each screen** (`mobile/app-review.md`).
+  `check-ui-tests` fails on a file that runs the accessibility audit
+  without `XCTAttachment(screenshot:)`: the audit doesn't measure
+  spacing, so the iPhone SE run at xxLarge leaves pictures to look at.
+
+## 1.14.0 (2026-11-25)
+
+### New
+
+- **A selection switches at once** (`ui/visual-craft.md`). A new
+  `check-motion` reads Swift and fails on a selection set inside
+  `withAnimation`, or followed by `.animation(_:value:)`: the old and the
+  new choice cross-fade, which reads as a flicker. A highlight that
+  slides on purpose is marked `practices-allow motion: <reason>`. It runs
+  in lint, claude-hook and pre-commit; `MOTION_SELECTION` adds the app's
+  own names.
+- **A placeholder ends** (`ui/feedback.md`): a deadline of a few
+  seconds, one retry, then words and a Try again button. Review for now.
+- **A placeholder is drawn on the page's own edges** (`ui/feedback.md`).
+  `check-shots --only-top PX PAGE PLACEHOLDER` compares the two shots in
+  the band above PX, status bar included.
+- **The first screen never waits on the network**
+  (`mobile/lifecycle.md`).
+
+### Changed
+
+- **check-ui-tests asks for a UI test that launches the app offline**
+  (`mobile/lifecycle.md`): a launch argument ending in `Offline`, or the
+  app's own named in `UITEST_OFFLINE`. A project with UI tests and none
+  offline now fails until it adds one.
+
+## 1.13.0 (2026-11-25)
+
+### Changed
+
+- **A build is checked before the agent uploads it, not after**
+  (`mobile/app-review.md`). claude-hook now also runs before a Bash
+  command (PreToolUse): `xcodebuild -exportArchive` whose export options
+  say `upload`, `xcrun altool --upload-app` or `--upload-package`, and
+  `iTMSTransporter -m upload` are refused while `check-ios-artefact`
+  fails on the build, or when the command names none. Until now the
+  check ran after `-exportArchive`, when the build was already in App
+  Store Connect. `bin/install` updates settings still as the kit made
+  them; otherwise add the `PreToolUse` entry from
+  `templates/claude-settings.json`, which `check-hooks` (pre-commit) now
+  asks for.
+- **The App Review rules quote Apple's messages in full**: the guideline
+  of each rejection (2.5.1, 5.1.1(iv), 4), where the message names the
+  review device and the reviewer's screenshot, and Apple's next step
+  after a refused permission: say so where the feature is, with a button
+  to Settings, and never ask twice.
+
+## 1.12.1 (2026-11-23)
+
+### Underneath
+
+- **1.12.0, released from a green main.** CI on 1.12.0's release commit
+  hung on macOS and was cancelled after 15 minutes with no log; the same
+  rules and checks had passed one commit earlier. The kit's own tests now
+  print each section's start and stop a section that runs over 4
+  minutes, naming it. Projects get exactly 1.12.0's rules and checks.
+
+## 1.12.0 (2026-11-23)
+
+### New
+
+- **Proposal pages pass a checklist before review**
+  (`ui/design-before-build.md`): each question beside its own images,
+  before/after pairs within one phone screen, every option drawn at its
+  best, every sentence true on its screen, each language's rules. One
+  project's pages went through three review rounds that found what the
+  list now catches first.
+- **`check-page`** reads each proposal page (`UI_PAGES`:
+  `design/proposals/` and `design/changes/`) at 375 and 390 px, as the
+  owner reads it on a phone: sideways scroll, a one-letter word at a
+  line's end where its language ties it (an option's "C" too), images
+  past the screen or drawn wider than their pixels at 2x, the doctype,
+  the charset and the language. It runs after edits, on Stop and before
+  each commit. Pages read on a desktop set `PAGE_WIDTHS` or `UI_PAGES`
+  in `.practices/config`.
+- **A subset iterates; only the full run gates** (`common/gates.md`): a
+  slow gate may run a few screens by name while you work, and says it
+  was partial; the hooks run the full set. A shared view changed for one
+  screen moved another, and only the full run saw it.
+- **Cache by content, never by time** (`common/gates.md`): a render or a
+  shot is reused only under a hash of everything it is made of, the app
+  as built included. A screenshot match with the app unchanged fell from
+  8.8 min to 35 s and boots no simulator. The commit proves the cache
+  three ways before it is trusted.
+- **A slow gate prints each phase's time** (`common/gates.md`), so a
+  claim about its speed is measured.
+- **A screenshot gate launches the app once** (`ui/design-before-build.md`):
+  later screens are switched in place under a debug-only flag, each shot
+  waits for the app's ready mark, and a guard compares a switched screen
+  with a launched one, within 2 levels of dither. A shot fell from 7.47 s
+  to 1.26 s.
+- **A stuck renderer is asked once more; a failed comparison never is**
+  (`common/testing.md`): a capture that never answers is rendered again,
+  said, and a second miss fails naming the input.
+- **Simulators run one at a time until the machine is measured** and
+  **Don't edit a script while it runs** (`common/agent-working-rules.md`):
+  three simulators at once drove a 64 GB laptop to a load average of 387
+  and 103 °C; a script edited mid-run died after minutes of work.
+
+## 1.11.0 (2026-11-22)
+
+### New
+
+- **The type is chosen for the product, never a tool's default**
+  (`ui/identity-pass.md`): three or four faces and the current one made
+  lighter, on the same screens with only the type changed, shown blind to
+  real people, each with its cost. A rounded heavy face read as
+  "AI-made"; the owner chose after a blind page.
+- **Roles by meaning** (`ui/identity-pass.md`): the voice face takes what
+  the product says, the interface face what you tap or scan and every time
+  and number, in tabular figures; never by size. check-ui's new `tabular`
+  rule measures each time's figures in its own font.
+- **A face change keeps the ink** (`ui/identity-pass.md`): small text
+  within 5 % of the agreed face's ink, measured.
+- **Every face draws the product's own language** (`ui/identity-pass.md`):
+  check-ui's new `fallback` rule asks Chrome which fonts it really drew
+  each text in, and finds letters a face lacks drawn by a system font.
+  Projects that let the system draw a sign on purpose (an arrow) mark it
+  `data-allow="fallback: <reason>"`.
+
+### Better
+
+- **Czech copy ties one-letter words to the next** (`common/voice.md`):
+  check-copy's new `one-letter-end` rule asks for a no-break space after
+  k, s, v, z, o, u, a and i, so no line ends on one ("…často s /
+  plačícím"). Existing Czech copy will have many findings: tie them
+  where the copy is written (a generator or the strings catalog), not
+  one by one.
+
+### Fixed
+
+- **Commits from a linked worktree** (`git worktree add`) were refused: in a hook git sets GIT_DIR, the kit took its own bin folder for the project's root, and check-private looked for the git-ignored terms in the worktree, which never has them. The hooks now check the tree being committed, with the main worktree's terms.
+
+## 1.10.0 (2026-11-21)
+
+### New
+
+- **The owner answers one question at a time** (`ui/design-before-build.md`):
+  open questions go in the agent's dialog, a few per round, each step
+  with the page's link, the board's name and the recommendation first.
+  The page with the boards is for looking.
+- **Cross each new event with each state before asking**
+  (`ui/design-before-build.md`): every pair the spec leaves undefined is a
+  question in the same round, not the next one. One audit's 22 answers
+  led to 8, 4 and then 3 more questions.
+- **Every control records an event or only navigates**
+  (`ui/design-before-build.md`): a choice that changes what happens next
+  and records nothing is forgotten on restart and never synced.
+- **Long gates run in the main session** and **Only the lock's own script
+  waits for the lock** (`common/agent-working-rules.md`): a sub-agent
+  waiting on a simulator suite is stopped as stalled, an orphan agent
+  holds the shared lock, and a hand-written wait loop never takes over a
+  stale lock.
+
+### Better
+
+- **Pixel by pixel** measures text line by line, and tuned type takes
+  each line's tracking from that line's browser width: a per-style
+  average left one line 1.3 pt short, and a paragraph's box hid another.
+- **Review a proposal in its place** reads every option against the
+  spec's text; an option that contradicts the spec says how the spec
+  changes.
+- **A rule a machine can check runs where the agent can't skip it**: a
+  slow gate on Stop skips while its lock is held, and when nothing it
+  checks changed since its last clean run.
+
+## 1.9.2 (2026-11-19)
+
+### Changed
+
+- **A companion may say an inclusive "we"** (`common/voice.md`). When
+  the product is a companion and "we" means it and the person together,
+  the line stays, marked `practices-allow voice: inclusive we, <who>
+  together`. The app, the company or a server still never says "we", and
+  a promise about data still names who acts. `check-voice` flagged
+  "Pojďme na to" (let's do this), a sleep-training owl's word to a tired
+  parent; naming one actor would remove what the line is for.
+
+## 1.9.1 (2026-11-18)
+
+### Fixed
+
+- **`check-voice` reads an Xcode app's English.** In a string catalog the
+  English copy is each entry's key, and keys were never read: an app's
+  "Contact us" and "kept our phones down" passed. A key is now its
+  `sourceLanguage` copy when the entry has no localization of that
+  language; a stale entry is skipped. A real quote is marked in the
+  entry's comment (`practices-allow voice: <reason>`), where Xcode keeps
+  it.
+- **Czech "nevezme" and "přijme" are he, not we.** The third person of
+  vzít and of the -jmout verbs ends in -me too; "žádný z nich ti už nikdo
+  nevezme" was a finding.
+
+## 1.9.0 (2026-11-18)
+
+### New
+
+- **Rounded corners don't clip** (`rust/gpui.md`): GPUI clips children
+  to a rectangle, so a child that fills a rounded element's corner rounds
+  that corner itself, with the parent's radius minus its border.
+  `check-gpui-clip`, in the lint gate of a GPUI app, finds an element
+  that rounds its corners and clips its children; a clip kept on purpose
+  says why with `// practices-allow clip: <reason>`. A GPUI app's
+  Settings pane showed a sidebar's square corners past its picture's
+  rounded ones, and the HTML board, whose CSS clips round, looked right.
+- **App Review** (`mobile/app-review.md`): three rejections of an iPhone
+  app in a week, each now a rule with a check. Every rejection becomes a
+  rule and a check before the build goes back to review.
+- **`check-permission-words`: "Continue", never "Allow", before a
+  permission prompt.** It reads the copy and the code, in English,
+  Czech, Spanish and Vietnamese. App Review refused an "ALLOW SCREEN
+  TIME ACCESS" button (Guideline 5.1.1(iv)). A string catalog's stale
+  entries are skipped; the rest count, used or not.
+- **`check-xcode`: each Xcode target that ships is built for the
+  declared devices, with the entitlements its frameworks need.** It
+  reads `project.pbxproj`, so it runs on Linux too. A widget that linked
+  ManagedSettings without Family Controls was stopped by App Review's
+  automated check; an earlier build shipped for iPad because XcodeGen
+  set "1,2" on each target. Set `DEVICE_FAMILY` when the project level
+  doesn't say it.
+- **`check-ios-artefact`: the archive as App Store Connect sees it.**
+  Each bundle's `UIDeviceFamily`, and each binary's linked frameworks
+  against its signed entitlements (`otool -L`, `codesign`, macOS).
+  claude-hook runs it after the agent's `xcodebuild archive` or
+  `-exportArchive`. Run on the app's archives, it finds both faults in
+  the builds App Review saw and none in the fixed one.
+- **`check-ui-tests`: UI tests that run where the reviewer looks.** A
+  file that launches the app pins its language (`UITEST_LANGUAGE`), the
+  accessibility audit runs, and a test run uses an iPhone SE simulator
+  at a large text size. An iPhone app on an iPad gets a 375 × 667 window;
+  the onboarding's Continue fell off it.
+
+### Changed
+
+- **The button before a permission prompt says "Continue"**
+  (`mobile/lifecycle.md`). The rule had asked for a button that names
+  the action ("Turn on reminders"); App Review refuses that.
+- **A native iOS project gets the mobile rules.** `bin/install` digests
+  `mobile/` into `rules.md` for a `project.yml` or an `.xcodeproj` at the
+  root, not only for `ios/` and `android/` folders.
+
+## 1.8.0 (2026-11-18)
+
+### New
+
+- **Feedback while it works** (`ui/feedback.md`): work that takes over a
+  second shows the product's own motion until its result shows, and a
+  pressed control says what is happening ("Opening Enterprise
+  Architect…"), shows that motion and takes no more presses until the
+  outcome shows. `check-ui` measures it on the boards: a control marked
+  `aria-busy="true"` must be disabled, show no pointer cursor, end its
+  words in "…" and have something moving in it. The Windows-app runner
+  showed a still egg for minutes of work, and its Open button gave no
+  sign for the 10 to 30 s an app took to show, so it could be pressed
+  again and again.
+- **`check-ui` finds a loop that doesn't stop for reduced motion**
+  (motion, `ui/visual-craft.md`, "Motion with a reason"): every board is
+  measured with reduced motion on, and an animation still looping there
+  is a finding, unless the loop is the content and is marked.
+- **`check-proven`: a commit that changes a check says how it was
+  proven.** Set `CHECK_FILES` to the project's own checks, and a commit
+  that adds or changes one needs a `Proven:` line: what was broken, and
+  which case failed (`common/gates.md`, "A new check is broken once,
+  then trusted"). `check-commit-msg` runs it, so the commit-msg hook
+  does.
+- **A resize never shows a squashed frame** (`ui/visual-craft.md`):
+  when a window or panel changes size, its content is laid out at every
+  frame. `check-ui` (squash) finds words drawn scaled out of their shape
+  on a board, now or by a `@keyframes` rule. The Windows-app runner's
+  Settings window showed the Privacy tab's words squashed for a moment
+  while it shrank to fit.
+
+### Changed
+
+- **Mutation testing is a check broken once, while it is added.** The
+  break is undone and the commit says how it went; nothing keeps or
+  reruns it. The kit's `tests/mutate`, 141 stored breaks rerun in twelve
+  CI shards on every push, is gone: a run took about an hour and proved
+  nothing new after its first. `tests/run WORD` runs one section, so a
+  break is seen failing in seconds.
+
 ## 1.7.3 (2026-11-18)
 
 ### Fixed
