@@ -4,7 +4,8 @@ The rules for drawing an interface that looks made, not generated. They
 apply to any product and any toolkit. The process that uses them is in
 [identity-pass.md](identity-pass.md). Entering dates, times and numbers
 is in [pickers.md](pickers.md); asking for consent is in
-[consent.md](consent.md).
+[consent.md](consent.md); showing work under way and answering a press
+is in [feedback.md](feedback.md).
 
 Many of these rules are geometry: a gap, a distance from an edge, an
 axis. A person reviewing a scaled-down board cannot see a 2 px gap, and
@@ -18,7 +19,11 @@ edit to a board and before the agent's turn ends (claude-hook), before
 each commit (pre-commit), and in CI. Its findings go back to the agent,
 grouped by rule, each with its fix. A deliberate exception is marked in
 the board, `data-allow="rule: the reason"`, and a mark without a reason
-is a finding too. What it checks, and what is still a reviewer's, is in
+is a finding too. Boards that newer rules fail, such as an archived
+proposal page, can be held by a ratchet: `check-ui --write-baseline`
+writes `.practices/ui-baseline`, a count per board and rule that may only
+fall. Every run says how many findings it holds, and `check-ui --held`
+lists each one with its fix. What it checks, and what is still a reviewer's, is in
 [ENFORCEMENT.md](../ENFORCEMENT.md). A board drawn at a fixed width (a
 390 px phone) says so, `<meta name="viewport" content="width=390">` or a
 `canvas.json` beside it, and renders at that width only. A board with no
@@ -64,6 +69,15 @@ the tone-only version of all of them.
 8. After adding a global layer (depth, shadows, a theme), check every
    meaningful mark it could touch: today's date, focus, the selected
    item.
+
+**The counter-view, weighed and kept.** Most published brand design
+systems disagree. Of 134 brand DESIGN.md analyses counted on 4 Dec
+2026, 46 separate surfaces with hairlines and 12 by tone alone. The
+owner kept this rule (4 Dec 2026): those files describe marketing
+sites, where a hairline frames a block of copy, not an app screen
+where every box adds noise. A project whose identity is drawn in lines
+(a blueprint, a ledger) records that in its DESIGN.md and marks its
+rings with their reason.
 
 **Check.** `check-ui` (ring) flags every ring drawn with `box-shadow`.
 Search the styles for borders: each one left is a focus ring, a checkbox,
@@ -116,7 +130,11 @@ places.
    different drawing at the hand-off.
 
 **Check.** Put every appearance of the object side by side at its real
-size. They read as the same thing.
+size. They read as the same thing. On the boards, mark each appearance
+`data-object="<its name>"`: `check-ui` (object) measures each one's line
+weight in screen pixels, its proportions and its corner radius for its
+size, on one board and across boards, and flags an appearance drawn
+otherwise than most.
 
 ## A drawing over an object reaches its edges
 
@@ -172,6 +190,14 @@ asks, and used system symbols everywhere else. The owner's verdict: "Where
 are some icons? That adds identity to the app." With the mark held back,
 the icons are the part of the identity the user sees on every screen.
 
+On 2026-11-29 a tool's screens were drawn with its own icon font, two
+stock sets mixed, "to keep the identity". The owner called the icons ugly.
+The agent offered swaps within the font, then three stock families, all
+with this rule already read. The owner: "bruv, design your own icons (:".
+The 42 icons were then drawn as one family, with the logo's rounded
+corners and the pictures people knew. `check-ui` had passed every version: it asked only
+whether a button had an icon, never whose it was.
+
 **Apply.**
 1. Facts first: collect the product's existing drawings and note their
    line weight, caps, corners and colour. Keep what identifies them.
@@ -198,13 +224,19 @@ the icons are the part of the identity the user sees on every screen.
    month and year grids, day grids, quick times, method cards. It is the
    right meaning for a screen reader, and `check-ui` treats the group as
    one control, not as many main buttons without icons.
+9. Declare the family on the board: `data-family="NAME"` on its sprite.
+   An existing product's pictures can stay while the drawing changes: a
+   house stays a house. Swapping one stock set for another isn't a pass.
 
 **Check.** No icon on any screen is a system or stock symbol unless the
 design doc says why. Each icon of the family, side by side at 24 and at
 48, reads as one hand. The weight is in the families list above. A
 list row or button without an icon has a written reason. `check-ui` (icon)
-flags every button with words and no icon, unless it is marked
-`data-allow="icon: …"`. The options of a segmented control
+flags every button with words and no icon that draws anything, unless it
+is marked `data-allow="icon: …"`. `check-ui` (family) flags an icon font's
+glyph, a drawing that names its stock set (`class="lucide …"`), and, on a
+board that declares its family, a glyph from anywhere else. **Known gap:**
+a stock drawing pasted as bare paths names no set. Reviewers look for it. The options of a segmented control
 (`role="tablist"` or `role="radiogroup"`) are no main buttons and aren't
 flagged.
 
@@ -240,15 +272,24 @@ to carry two colours is marked `data-allow="ink: …"`.
 
 ## Depth and texture from a concept
 
-**What.** A mobile design has depth and, where the identity allows,
-texture. The depth comes from one concept that belongs to the product.
-It never comes from generic shadows or from another product's signature.
+**What.** Every surface a person sees has depth and, where the
+identity allows, texture: a screen, a board, the app icon. The depth
+comes from one concept that belongs to the product. It never comes from
+generic shadows or from another product's signature. An app icon's
+depth comes from the platform's own material (step 11).
 
 **Why.** The owner found Scops, a baby-sleep app, "very flat, without
 detail" (2026-11-14). The first depth round looked alike in all three
 directions. The chosen one was Scops' own: the owl's night lamp lights
 the screen. The owner rejected split-flap clock tiles, because they are
 the signature of Shrike, another Dorhawk product.
+
+Three weeks later Jay's app icon repeated all three (2026-12-07). Its
+three options were flat, alike but for the bird's pose, and each sat on
+a dark tile like Shrike's. The owner: "way too much like shrike, dark
+background and then some bird … our icons look 'the same', need better
+touch". This rule then said "a mobile design", so nothing sent the agent
+to it for an icon.
 
 **Apply.**
 1. Name the concept first, from the product's own story. Scops: the
@@ -262,7 +303,9 @@ the signature of Shrike, another Dorhawk product.
 4. Keep texture quiet: a fine grain over the screen, and a material
    detail on the mascot (the owl's feathers).
 5. Show two or three depth directions on the same screens. Make them
-   different enough to compare at a glance.
+   differ in at least two of: the idea, the ground, the material, the
+   composition. Jay's three icons differed only in the bird's pose, and
+   read as one.
 6. Never borrow another product's signature element. Compare with the
    references before you show anything.
 7. Shadows fall away from the light. Scops' green buttons had a glow
@@ -279,10 +322,20 @@ the signature of Shrike, another Dorhawk product.
    (`inset 0 1px 0`). Scops' sheets cast `0 -18px 50px` upward.
 10. A ring that means something (focus, the selected item) is an
     `outline`, never a `box-shadow` of `0 0 0 1px`.
+11. An app icon takes the platform's own material. On Apple's platforms
+    since 26, build its layers for Icon Composer and let its glass, rim
+    light and shadow give the depth. Leave them out of the drawing:
+    drawn twice, they double. Jay's icon was rebuilt so (2026-12-07),
+    its drawn rim highlight and shadows taken out.
 
 **Check.**
-- Each depth effect is explained by the concept in one sentence.
-- Nothing on screen is recognisable as another product's signature.
+- Each depth effect is explained by the concept in one sentence; an
+  app icon's glass is the platform's.
+- Nothing on screen is recognisable as another product's signature,
+  checked against the brief's list of the maker's other products
+  ([identity-pass.md](identity-pass.md#identity-first-before-the-first-screen)).
+- The directions differ in at least two of idea, ground, material and
+  composition.
 - No glow or drop shadow reaches above the top edge of something lit
   from above. There it reads as a blurred edge. `check-ui` (shadow)
   flags a zero-offset halo, a shadow that falls up, and one whose offset
@@ -341,6 +394,43 @@ something done.
 **Check.** No band of empty space above the first content, and none at
 the bottom of a board.
 
+## A row is as tall as what it holds
+
+**What.** Spare height goes to one place the design names, never into a
+row, a card or a gap between two pieces of content. A sheet is as tall
+as its content, up to the screen. A demo's stand-in stretches the way
+the real thing does, so its pictures show what a phone shows.
+
+**Why.** On 2026-11-30 an iPhone app's sheet drew its two rows 154 pt
+tall each, for one line of text. The system's app-name label
+(`Label(token)`) takes all the height it's offered. The demo drew plain
+text there, which doesn't, so every picture and audit was of a compact
+sheet. The audit also ran on a small phone at a large text size, where
+no height is spare. The rule above this one was written and nothing
+measured it. The owner found it: "way too much whitespace". With the rows
+fixed, the full-height sheet still left about 250 pt empty above its
+button.
+
+**Apply.**
+1. Fix the height of a view that takes what it's offered, once, where
+   it's drawn: `.fixedSize(horizontal: false, vertical: true)`.
+2. Measure a sheet's content and give the sheet that height
+   (`.presentationDetents([.height(measured)])`). It scrolls only once it
+   can't grow. Keep the room of what arrives later, so it doesn't jump.
+3. Give a stand-in the real view's layout (`.frame(maxHeight:
+   .infinity)`), not only its words.
+4. Shoot each screen on the tallest phone, at the standard text size, with
+   one row and with several.
+
+**Check.** `check-bands` measures the pictures the UI tests keep. A band
+between two pieces of content, over 48 pt, where each row of pixels
+repeats the one above, is a finding. A screen meant to be emptier is
+listed with its reason. `check-ui-tests` fails an audited app where no
+script runs it. `check-views` (stretch) finds a `Label` made from a
+Screen Time token whose height nothing fixes; both run in lint,
+claude-hook and pre-commit. Whether a stand-in is laid out like the real
+view is review.
+
 ## Nothing runs past its surface
 
 **What.** Every button, label and line sits inside the surface it is
@@ -364,6 +454,9 @@ but no script measured it.
 3. A badge or tooltip that hangs over an edge on purpose, or a list
    drawn mid-scroll, is marked in the board with its reason:
    `data-allow="contain: the count badge sits over the corner it numbers"`.
+4. A board's CSS clips to rounded corners; GPUI clips to a rectangle. In
+   a GPUI app, a child in a rounded corner rounds that corner itself
+   ([rust/gpui.md](../rust/gpui.md#rounded-corners-dont-clip)).
 
 **Check.** `.practices/bin/check-ui` measures every element against the
 surface it is drawn on, and every clipping box against its content, at
@@ -396,6 +489,265 @@ as broken.
 switch, a menu item) whose text runs onto a second line, unless it sits in
 a flex column inside the target. A card-sized target whose text is a
 paragraph on purpose is marked `data-allow="wrap: …"`.
+
+## A joined line breaks between its parts
+
+**What.** Parts joined on one line by a separator ("this week · 18 in
+all", "Day 3 of 7 · limits start after", "Today | 3 apps") never break
+at the separator. The line keeps to one line where it fits; where it
+doesn't, each part gets a line of its own, without the separator. In a
+sentence that wraps anyway, the separator is tied to the words on both
+sides with no-break spaces, so the sentence breaks somewhere else.
+
+**Why.** On 25 Nov 2026 an iPhone app's Today showed "2 čisté dny" over
+"tento týden ·" and "celkem 18" ("2 clean days", "this week ·", "18 in
+all"). The owner asked: "is this alignment OK? Seems weird to be on three
+rows". The line was allowed two lines (`.lineLimit(2)`) and broke where
+the Czech ran out of width, right after the dot. The dot then ended a
+line and joined nothing, and "celkem 18" read as a leftover. The
+English fitted, so the screenshots never showed it.
+
+**Apply.**
+1. A short joined line (a caption, a status, a chip) keeps to one line:
+   `.lineLimit(1)` in SwiftUI, `white-space: nowrap` on the web.
+2. Where it may not fit (a longer language, a large text size), offer
+   the parts on lines of their own, without the separator:
+   `ViewThatFits(in: .horizontal) { joined.lineLimit(1); VStack(alignment:
+   .leading) { part1; part2 } }`. Each part is its own string in the
+   catalogue.
+3. A joined phrase inside a sentence that wraps: write the separator
+   with a no-break space on both sides (`\u{00A0}·\u{00A0}`, `&nbsp;·&nbsp;`)
+   in the source and in every translation.
+
+**Check.** `check-views` (join) reads the Swift files (`MOTION_FILES`, which
+`check-motion` reads too). It finds a `Text` whose own string joins parts
+with " · " or " | " beside an ordinary space, with no `.lineLimit(1)` or
+horizontal `.fixedSize` in its modifiers. A sum of `Text`s is read to
+its end. A dot that isn't a separator is marked
+`// practices-allow join: <the reason>`, with a reason of three words or
+more. It runs in lint, in claude-hook after an edit and on Stop, and in
+pre-commit. `check-ui` (join) measures design boards: a separator whose
+line differs from the nearest character before or after it is a
+finding; `data-allow="join: …"` marks a quoted one. Not read yet
+(ROADMAP.md): a string built elsewhere and shown with `Text(name)`, a
+translation that adds a separator the source lacks, and Kotlin and
+Compose.
+
+## Alike buttons stacked become one block
+
+**What.** Two buttons that look alike never sit one under the other with
+nothing between them. When both answer one question ("close until
+when?"), they become one block: one surface, the rows rounded only at
+its ends, a hairline between. Otherwise a word sits between them ("or"),
+or the second takes a different look, the way a main action and a second
+one differ. A run of three or more alike rows is a list, and reads as
+one.
+
+**Why.** On 25 Nov 2026 an iPhone app's Focus card showed "Close all
+until 04:00" and "Until a date…" as two identical dark bars, 8 pt apart.
+The owner: "The buttons zavřít vše do 4 or do data being right under
+each other is visually confusing, either there should be a section like
+'nebo' between them, or they should be both in a bigger button one block
+with rounded corners and separated by some separator". The design board
+had drawn them in two colours; the build gave both the card's one button
+style, and nothing compared them.
+
+**Apply.**
+1. Two answers to one question: one block. In SwiftUI, a `VStack(spacing:
+   0)` of the two buttons, the style rounding the first at the top and the
+   second at the bottom, and a 1 pt view between them in the style's seam
+   colour.
+2. Two separate actions: give the lesser one a different look, or put a
+   word between ("or"), or move it away.
+3. Three or more like actions are a list: rows of one block, or a list
+   screen.
+
+**Check.** `check-views` (stack) finds two `Button`s with the same
+`.buttonStyle`, the second straight after the first (only closing braces
+and `#if` blocks between), outside an `HStack`, `Form`, `List` or
+toolbar. `check-ui` (stack) measures boards: two buttons with a surface
+of the same look, in one column, less than 24 px apart with nothing drawn
+between, not part of a run of three. Marked `practices-allow stack:` or
+`data-allow="stack: …"` with a reason. Whether three alike rows are a
+list or a muddle is review.
+
+## A block's pieces round only its outer corners
+
+**What.** Two surfaces that touch along a whole edge are pieces of one
+block. Each piece is square where it meets the next. Only the block's
+outer corners are round. A rounded corner on a shared edge leaves a notch
+in the block's side.
+
+**Why.** On 30 Nov 2026 a desktop app's "New tunnel" board showed the
+chosen protocol's row with a fold under it, 2 px apart. The row was
+square. The fold kept its own 8 px radius on all four corners. The owner:
+"the Choose the protocol itself has a rounded edge which does not connect
+to the OpenVPN above, this is a design problem, i dont know how this
+slipped the automated checks and audit". The fold was one component drawn
+two ways: alone, and as a block's last row. `check-ui` measured contrast,
+gaps and sizes, and nothing looked at where two surfaces meet.
+
+**Apply.**
+1. Let the block round and clip: `border-radius` and `overflow: hidden`
+   on the parent, `border-radius: 0` on every piece.
+2. Or let each piece round only its free corners: the first at the top,
+   the last at the bottom.
+3. A component used both alone and inside a block takes its radius from
+   where it sits, never a fixed one.
+4. Two separate things sit 8 px apart or more, each with its own corners.
+5. In GPUI, where a parent's clip is square, the first and last piece
+   round the block's corners themselves (rust/gpui.md, "Rounded corners
+   don't clip").
+
+**Check.** `check-ui` (corner) measures boards at every width: two
+painted boxes with the same span, under 4 px apart, one square on the
+edge they share and the other rounded there by 3 px or more. Two tiles
+both rounded where they meet (a grid of day cells) aren't read. Marked `data-allow="corner: …"` with a
+reason, for two separate things that only happen to touch. Code (SwiftUI,
+GPUI, Compose) isn't read: review, and the screenshot comparison.
+
+## A rounded shape inside another is concentric
+
+**What.** A rounded shape around a padding follows the shape inside it:
+outer radius = inner radius + padding, within a point. Around text,
+whose corner is square, the radius is at most the padding. A card's
+padding is the same on all sides, unless the design records why not.
+
+**Why.** On 2 Dec 2026 a designer the owner knows reviewed Shrike's App
+Store screenshots. One card had a 28 pt corner over 14 pt of padding
+(`.padding(14)`, then a card modifier with `radius: 28`). The curve came closer
+to the text in the top-left corner than the edges did. So the vertical
+and the horizontal padding read as different, though both were 14. The
+scale's own board radius was the concentric one: 4 + 14 = 18.
+
+**Apply.**
+1. Take the inner shape's radius (a flap's 4, or 0 for text) and add the
+   padding: that is the outer radius.
+2. Make the sum a step of the scale. If it isn't, change the padding or
+   the inner radius, not the sum.
+3. Pad a card the same on all four sides. A chip whose line height pads
+   it vertically records that in the design, and is marked.
+4. A container the system rounds (a List's cell) sets the outer radius:
+   work the padding back from it.
+
+**Check.** `check-scale` (concentric) follows a SwiftUI view's chain: the
+paddings before a rounded `.background`, `.overlay`, `.clipShape`,
+`.cornerRadius` or a project modifier's `radius:`, and the rounded
+shape before those paddings, if any. With an inner shape, outer must be
+inner + padding within 1 pt. Without one, the radius minus the padding
+must be at most 1, or a radius step of the scale (an inner shape there
+may be out of sight). Different paddings on the two axes under a corner
+are a finding. Named values are followed to their declaration. Marked
+`practices-allow concentric: <the reason>`. On the boards, `check-ui`
+(concentric) reads every rounded box that paints its edge, at every
+width: under each corner, the nearest painted shape inside it, or the
+content's own text and pictures, wherever their corner falls under the
+curve. Outer must be inner + inset within 1 px; around content, at most
+the inset plus 1; the box's own paddings on the two axes within 1 px.
+A box that clips what lies flush with its edge, a pill and the island
+pass; marked `data-allow="concentric: <the reason>"`. An inner shape in
+another view and a value known only at run time: review, at the
+screenshot gate.
+
+## One button shape, and one radius per role
+
+**What.** Buttons have one shape, recorded once in `DESIGN.md`: pills,
+or rectangles of one radius, never both. Every other role (a field, a
+card, a sheet) has its own one radius, a `rounded:` token named for it.
+
+**Why.** Of the 134 brand DESIGN.md analyses the owner counted on 4 Dec
+2026, 52 draw pill buttons and 36 rectangles, and both say never mix
+them. One radius per role came up 88 and 32 times. On 2 Dec 2026 a
+designer reviewed an iOS app whose `DESIGN.md` agreed three radii; its
+code drew about 30. On 5 Dec 2026 this check found its one capsule
+button among its rectangular ones.
+
+**Apply.**
+1. Record `rounded.button` (`9999px` for pills), then `control`,
+   `card`, `sheet` and any other role the product has.
+2. Build every button from one ButtonStyle or component.
+3. A tile of several views that acts is a card: it takes `card`.
+4. A control the platform draws keeps the platform's shape.
+
+**Check.** `check-views` (shape) reads every ButtonStyle's shape (the
+first `.clipShape`, `in:` or `.background` shape in its body) and every
+`Button` whose label is one `Text` or `Label`: a capsule is a pill, a
+rounded rectangle its largest corner. Each is held to `rounded.button`,
+or, with none, to the project's most common shape, a ButtonStyle
+counted once per use. Sheets' `.presentationCornerRadius` is held to
+`rounded.sheet`, or to the other sheets. `check-ui` (shape) measures
+every painted button on a board (not a piece of a block, or a
+segmented control's) against `rounded.button`, or the board's most
+common shape. An element of a role `DESIGN.md` names (a class or
+`data-role` of that name; fields for `control`, dialogs for `sheet`)
+is held to its radius. Both run in claude-hook and pre-commit,
+`check-views` in lint too. Marked `practices-allow shape:` or
+`data-allow="shape: …"`. Not read yet ([ROADMAP.md](../ROADMAP.md)):
+SwiftUI cards and fields (no role is written in the code), a circle
+(an icon button), a button whose label holds several views, Kotlin and
+Compose.
+
+## No background leaks at a ring's edge
+
+**What.** A ring that cuts an object out of its ground (the ground's
+colour around an avatar in an overlapping stack) is drawn under the
+object. It is a larger shape in the ground's colour behind it. It is
+never a stroke over a filled shape of the same size. A visible rim, in
+a colour meant to be seen, is fine.
+
+**Why.** On 2 Dec 2026 Shrike's pact card drew each avatar as
+`.background(gradient, in: Circle())` with
+`.overlay(Circle().strokeBorder(ground, lineWidth: 2))`.
+The gradient's anti-aliased edge showed outside the ring as a coloured
+hairline, in both themes, at full resolution. The stroke and the fill
+shared one edge, and the fill won a fraction of a pixel.
+
+**Apply.**
+1. Pad the object by the ring's width, then fill the ground's colour in
+   the same shape behind it: `.padding(2).background(ground, in: Circle())`.
+2. Drop the stroke. Nothing of the fill reaches the ring's outer edge.
+3. On the web: a wrapper with the ground's background and padding, not
+   a border or box-shadow over the image.
+
+**Check.** `check-views` (ring) finds, in Swift, a `.background` that
+fills a shape, followed in the same chain by an `.overlay` stroking the
+same shape (`strokeBorder` or `stroke`) in a ground colour: a name with
+ground, background, page, canvas or backdrop in it. Marked
+`practices-allow ring: <the reason>`. A ground colour with another name,
+and CSS rings: review, at full-resolution zoom.
+
+## A box has no stripe down one side
+
+**What.** A box never wears a thick stripe down one edge, the accent of a
+generic callout. What the stripe would say, the product says with its own
+sign: the chip or badge it already uses for that meaning, an icon at the
+line's start, or the whole box's tone. A hairline that separates rows is
+not a stripe.
+
+**Why.** On 25 Nov 2026 an iPhone app's lock confirmation drew its
+warning as a grey box with a 4 pt orange stripe down its left edge. The
+design board had drawn it that way, and nobody critiqued the drawing. The
+owner, on the device: "Seems kinda ai sloppy and on top of that it
+contains rounding visual bug". The stripe was a second shape laid over
+the box, with corners of its own, and two curves met at its left edge. It
+looked like no other part of the app, whose sign for "closed by you" is
+the board's red chip. The warning now wears that chip.
+
+**Apply.**
+1. Ask what the stripe means. If the product has a sign for it (a chip,
+   a badge, an icon), use that sign.
+2. If not, tint the whole box, or let the words carry it, the first ones
+   in bold.
+3. A progress bar along a card's edge is a drawing of progress, not an
+   accent: mark it.
+
+**Check.** `check-views` (stripe) finds an `.overlay` or `.background`
+aligned to one edge (`.leading`, `.trailing`, `.top`, `.bottom`) that
+draws a shape 2 to 6 pt thick along it. `check-ui` (stripe) finds a box
+with a ground of its own and a border 2 px or more on one side only, or
+an inset shadow that draws one. Marked `practices-allow stripe:` or
+`data-allow="stripe: …"` with a reason. A stripe drawn as a sibling view
+in an `HStack`, or as a gradient, is review.
 
 ## Buttons follow the column
 
@@ -440,6 +792,56 @@ button stretched across a surface wider than 480 px. In a centred column
 a row off the centre. A row that is a surface of its own (a bottom bar
 with a fill) or is placed by hand (`position: absolute`) is its buttons'
 column: they follow its padding.
+
+## A line that breaks stays one block
+
+**What.** A row of chips, counters or buttons that doesn't fit breaks
+onto a second line with the same edges as the first. The items stretch
+to share each line's width: in equal shares, or the lone item takes the
+whole line. One item never sits at one side of its line with the rest
+of the line empty.
+
+**Why.** On 5 Dec 2026 an iPhone app's home card showed three chips in a
+row: a streak counter, a points counter and a league name. At five-digit
+points the row no longer fit a narrow phone. The agent's proposal moved
+the league chip alone onto a second line, at the left, at its natural
+width. The owner rejected it on sight: "when [it] moves to the second
+row, the design does not look uniform, as in there is quite a lot of
+whitespace". The same lone chip had shipped since 1.0 at large text
+sizes. The owner then asked for "a check/rule in practices too - no
+wasted/non uniform space, which would catch the initial problem before
+my manual critique".
+
+**Apply.**
+1. Keep one line where it fits. Where it doesn't, draw the second line
+   on purpose: decide which items go where, and how wide each is.
+2. SwiftUI: the two counters share line 1 in equal halves, each
+   `.frame(maxWidth: .infinity)` inside its background. The lone chip
+   spans line 2, `.frame(maxWidth: .infinity)` before its background,
+   its words centred. `ViewThatFits(in: .horizontal)` picks one line or
+   two.
+3. CSS: a wrapping row's items grow (`flex: 1 0 auto`); in a stack of
+   lines, the lone item stretches (`align-self: stretch`).
+4. Look at the longest value the code accepts, at the largest text
+   size, on the narrowest phone: that is where the row breaks.
+
+**Check.** `check-views` (lone) reads SwiftUI: a `VStack` (a
+`ViewThatFits` fallback or a branch is one too) holding an `HStack` of
+two or more chips beside a single chip. The single chip is a finding at
+its natural width: `.fixedSize()`, or no `.frame(maxWidth: .infinity)`
+before its `.background`. So are the row's chips at theirs, when the
+single one spans the line. A chip is a view with a `.background`, inline
+or in a property or function of the same file. A row's item made in
+another file is taken for a chip, and its width isn't judged. `check-ui`
+(lone) measures boards at every width. It reads a group of painted items
+of about one height on two lines or more: a wrapping flex row, or a
+stack of rows and single items. A line under two thirds of the content
+width, beside one spanning nine tenths or more, is a finding. Both run
+in claude-hook and pre-commit, check-views in lint too. Marked
+`practices-allow lone:` or `data-allow="lone: …"` with a reason. Not read
+yet ([ROADMAP.md](../ROADMAP.md)): a row's items drawn in another file, a
+lone `Button` in a bordered style, a stack built with `if` or `ForEach`,
+Kotlin and Compose.
 
 ## Every button names its outcome
 
@@ -514,6 +916,36 @@ sheet aren't measured: it is `aria-hidden` or `inert`
 ([below](#a-sheets-page-is-inert-and-the-board-says-so)). The reviewers
 get 1:1 crops of dense areas, not only scaled-down sheets.
 
+## A plain-style button takes taps on its whole frame
+
+**What.** A button drawn larger than its words takes a tap anywhere it
+is drawn. A plain or borderless button takes taps only on what its label
+draws, so a label framed larger is given a content shape.
+
+**Why.** On 4 Dec 2026 an iPhone app's quiet button under its big one
+was drawn `.frame(maxWidth: .infinity, minHeight: 44)` with
+`.buttonStyle(.plain)`. The 44 pt row took taps on its words only. iOS's
+accessibility audit said "Hit area is too small" for two such buttons,
+and had since at least 28 Nov. The row looked like a target and wasn't.
+
+**Apply.**
+1. SwiftUI: `.contentShape(Rectangle())` in the label, after its
+   `.frame`; or the shape it is drawn in, `.contentShape(Capsule())`.
+2. A background that fills the frame takes taps too; a frame around
+   words alone doesn't.
+3. Run the accessibility audit on the screen: it reports a hit area
+   smaller than what is drawn.
+
+**Check.** `check-views` (hit) finds, in Swift, a `Button` in
+`.buttonStyle(.plain)` or `.borderless` whose label, or the button
+itself, has a `.frame` with a width, a height, a minimum or an infinite
+maximum. It passes one with a `.background` or `.contentShape` after
+that frame, or a `.contentShape` on the button. A label that is a shape,
+a colour or a resizable image passes. It runs in lint, claude-hook and
+pre-commit. Marked `practices-allow hit: <the reason>`. A style set on a
+container around the buttons, a label of several views, and other
+platforms: review, with the platform's accessibility audit.
+
 ## Spacing is measured from what you see
 
 **What.** Spacing is measured to the visible edge of an object: a glow,
@@ -553,6 +985,37 @@ from that box's edge to the nearest text must be at least the surface's
 smallest padding on its other sides. The painted extent of drawings (a
 disc behind a mascot) is still a project's own script
 ([ENFORCEMENT.md](../ENFORCEMENT.md)).
+
+## Edges that almost line up, line up
+
+**What.** In one container, things that start at almost the same place
+start at the same place. Two starts 1 to 4 px apart on neighbouring
+rows read as a mistake: line them up, or move one 8 px or more so it
+reads as a column of its own.
+
+**Why.** On 4 Dec 2026 a check run over Shrike's lock-board proposal
+found the Threads row's name 2 px right of Instagram's and YouTube's.
+Its icon tile had a border and drew 2 px wider than the other icons, so
+the name column stepped sideways. Every other check passed; side by
+side the column looked loose. The owner had asked for the check the day
+before ("edges that almost line up: 1–4 px apart in one container") and
+chose this as its incident.
+
+**Apply.**
+1. Give every row of a list the same icon size, gap and padding. A
+   border goes inside the icon's box (box-sizing: border-box), never
+   around it.
+2. Start a heading, its rows and the note under them on one edge.
+3. An indent that means something (a reply under its message) is 8 px
+   or more, so it reads as meant.
+
+**Check.** `check-ui` (near), at every width: in one container (the
+nearest box with a ground, a shadow or a border all round, a phone
+frame, or the page), the first line of each block of text and each
+picture. Starts on different rows within 64 px of each other that are
+1 to 4 px apart are findings; the start most of the container's rows
+share is the column's. Right-aligned blocks are read by their ends;
+centred text isn't read. Marked `data-allow="near: <the reason>"`.
 
 ## Centred means on the axis
 
@@ -609,6 +1072,33 @@ shows when is chosen with care (obalka 556e19e).
 shortened fact, show where the full one is: the tap, the next screen, the
 spoken label.
 
+## Quieter is never less readable at a glance
+
+**What.** A restyle keeps every sign that lets a person read the screen
+without reading its words: the mark, the colour and the weight that tell
+True from False, plugged in from not, one kind from another. A value from
+a fixed set is drawn as one, never as free text.
+
+**Why.** On 2026-11-29 a tool's settings were drawn so evenly that True
+and False looked alike. The owner asked for them apart. A quieter version two
+rounds later took the marks out again, as decoration. The owner: "i dont
+like that the glance value has been lost again". The same screens drew
+"Smart card" and "Without restrictions", two values of fixed sets, like
+words someone had typed.
+
+**Apply.**
+1. Before a restyle, list each state and each fixed-set value on the
+   screen, and the signs that carry it today: mark, colour, weight, place.
+2. Each keeps at least two signs, one of them not colour.
+3. Take out colour that carries nothing first: strips, rings, tints,
+   second main buttons.
+4. After it, go down the list and find each sign again.
+5. A fixed set has one drawing for all its values (a tag, a mark and a
+   word), and free text never wears it.
+
+**Check.** The list, before and after, stands beside the proposal. Squint,
+or blur the picture: states that differ still look different.
+
 ## A shortcut view says it is a shortcut
 
 **What.** A view that shows only part of a range names the part ("next
@@ -648,6 +1138,29 @@ because each knew what the number meant.
 
 **Check.** Read each number aloud with the word before it. The sentence
 is true.
+
+## A column of numbers is one column
+
+**What.** Numbers stacked in a column are one column. The header's
+number and the rows' numbers share the trailing edge and the digit
+size. Every row's number says its unit, or the header names the unit
+for the whole column, once and explicitly.
+
+**Why.** On 2 Dec 2026 a designer the owner knows reviewed Shrike's
+board. Its header drew the digits full size, followed by a unit word
+("DAYS"). The rows drew theirs at 85 % size, at the trailing edge. So
+the header's digits sat left of the column below, and only the header
+said what the numbers counted.
+
+**Apply.**
+1. One digit size and one trailing edge for the header and every row.
+2. A unit word goes in its own column, after the digits of every row, or
+   once in the column's header: never after one row only.
+3. Use tabular figures, so the digits line up within the column too.
+
+**Check.** Review, at the screenshot gate: a straight edge laid along
+the column's digits touches each row's last digit, and every number's
+unit can be named. A board measurement (`check-ui`) is a ROADMAP task.
 
 ## One reading only
 
@@ -716,7 +1229,154 @@ reviewers had passed it.
 **Check.** Screenshot the scroll at several offsets. No frame shows a
 row partly covered by a drawing. `check-ui` (contrast) measures every
 label against the exact pixels behind it, drawings and gradients
-included, and skips text that something opaque covers.
+included, and skips text that something opaque covers
+([below](#text-meets-its-contrast-on-boards-and-in-the-apps-code)).
+
+## Text meets its contrast, on boards and in the app's code
+
+**What.** Text meets WCAG 2.x contrast against what it is drawn on, in
+each theme: 4.5:1, or 3:1 for large text (24 pt, or 18.66 pt bold). It
+is measured on the design boards, and again in the app's code, where
+the colours are named constants.
+
+**Why.** An iPhone app's main button drew white 17 pt heavy words on a
+flap whose upper half was #E8532C: 3.68:1, from its 1.0 release until
+5 Dec 2026. `check-ui` measured contrast on the boards only, never on
+the app's Swift. iOS's accessibility audit flagged every flap, whatever
+its colour, so its finding there had been excused. The fix was #D73E17,
+4.57:1.
+
+**Apply.**
+1. Name each colour once, both themes in one place:
+   `Color(light: 0x…, dark: 0x…)`.
+2. Measure each text colour against each ground it can sit on: both
+   halves of a two-tone fill, each stop of a gradient, the pressed state.
+3. Fix the constant, not the view, so every place that uses it follows.
+4. Large is 24 pt, or 18.66 pt bold. iOS's `.headline` (17 pt) is
+   never large; `.title3` (20 pt) and `.title2` (22 pt) are large only
+   when bold.
+
+**Check.** `check-ui` (contrast) measures every text on the boards
+against the pixels behind it, drawings and gradients included.
+`check-views` (contrast) reads the Swift. It resolves colour constants
+written as `Color(hex:)`, `Color(light:dark:)`, `Color(red:green:blue:)`,
+a `UIColor` closure per theme, `.white` and `.black`. It pairs a text's
+`.foregroundStyle` with its chain's first `.background`: each `.fill`,
+each gradient stop, both sides of `a ? b : c`. A ButtonStyle is read
+with its defaults, and again for each way the project makes it. Every
+run prints how many pairs it measured and how many it left unread. It
+runs in lint, claude-hook and pre-commit. Marked
+`practices-allow contrast: <the reason>`. Asset-catalog and system
+colours, a colour with `.opacity`, a ground drawn by a parent view, and
+Kotlin and Compose aren't read ([ROADMAP.md](../ROADMAP.md)).
+
+## The action colour marks actions and selection only
+
+**What.** The action colour, `primary` in `DESIGN.md`, marks what acts
+and what is selected: buttons, links, the selected item. It is never
+body text and never a large fill. A screen has one primary action: one
+button filled with it.
+
+**Why.** On 4 Dec 2026 the owner counted the do's and don'ts of 134
+published brand DESIGN.md analyses. 105 brands keep the action colour
+for actions, and 52 ask for one primary action a screen. An accent that
+also colours headings and banners leaves nothing to say "tap here". The
+owner chose the rule that day.
+
+**Apply.**
+1. Name the action colour `primary` in `DESIGN.md`; its dark theme's
+   value is `primary-dark`. In SwiftUI it is the app's tint.
+2. Set reading text in the ink. A word that acts is a link or a button.
+3. Fill pages, headers and cards with neutrals.
+4. One filled primary button a screen. Every other button is quiet: a
+   tone fill, or the plain style.
+5. A selected chip or tab may take the action colour: selection is the
+   other thing it means.
+
+**Check.** `check-views` (action) reads SwiftUI. It finds text (`Text`,
+`Label`) whose `.foregroundStyle` is the action colour, outside a
+`Button`, `Link`, `NavigationLink`, `Menu`, `Toggle`, `Picker` or a
+ButtonStyle. The action colour is the system tint (`.tint`,
+`.accentColor`) or a constant whose colour is a `primary` token. A
+colour chosen by a condition (`on ? .tint : .secondary`) is selection,
+and passes. It finds the action colour filling a screen
+(`.ignoresSafeArea()`, `.containerBackground`, `.presentationBackground`,
+`.toolbarBackground`). It finds two primary buttons in one stack:
+`.borderedProminent`, `.glassProminent`, or a project ButtonStyle whose
+default fill is the action colour. Branches of an `if` and cases of a
+`switch` count apart; rows of a `ForEach` aren't counted. `check-ui`
+(action) measures the product's screens on boards at every render
+(each `data-frame`, or else each outermost `.phone` or `.device`; the
+page around them isn't read, as for the palette below): text in the
+action colour outside a target, a label or a selected item; an element
+filled with it over an eighth of its screen; a second filled target in
+one screen. Both run in claude-hook and
+pre-commit, `check-views` in lint too. Marked
+`practices-allow action: <reason>` or `data-allow="action: <reason>"`.
+Not read yet ([ROADMAP.md](../ROADMAP.md)): a card in the action colour
+sized by its content, two primaries in two views of one screen, a
+board that marks no screen, Kotlin and Compose.
+
+## A palette of neutrals and the declared accents
+
+**What.** A screen's colours are neutrals and the accents `DESIGN.md`
+declares. The content brings any other colour: a photo, an avatar, a
+partner's logo. Text and pages are never pure black or pure white,
+unless `DESIGN.md` holds that colour as a token, with its reason in a
+Do and a Don't.
+
+**Why.** Of the 134 brand DESIGN.md analyses the owner counted on 4 Dec
+2026, 57 budget their palette this way, and 32 forbid pure black or
+white for text and page. A colour written once in a view escapes any
+palette. On 5 Dec 2026 an iOS app's `DESIGN.md` held 12 colours, while
+its code declared 101 colour constants and wrote more in its views.
+
+**Apply.**
+1. Declare each accent in `colors:`, with a Do and a Don't.
+2. Draw with the tokens by name. A tint of a token (its colour at a
+   lower opacity) is the token.
+3. A grey has no hue and passes this rule; a constant is still held to
+   `DESIGN.md` by `check-design`.
+4. Text takes the ink token, the page the surface token. Pure white on
+   the primary button is fine once `DESIGN.md` holds it (`on-primary`).
+5. Content brings its own colours. A picture drawn in code (a mascot,
+   a flag, the mark) is content, and so is code only a debug build
+   compiles (marketing art). On a board, mark content `data-content`;
+   an app's icon or a logo is content by its class.
+6. A part with a palette of its own, such as the website, is named in
+   `.practices/config` as `PALETTE_EXCLUDE` (git pathspecs, each with
+   its reason in a comment), as `SCALE_EXCLUDE` names one for the scale.
+
+**Check.** `check-views` (palette), with `DESIGN.md` colours, reads
+each colour written in a view (`Color(hex:)`, `Color(light:dark:)`,
+`Color(red:green:blue:)`; a type's constants are `check-design`'s). One
+with a hue that no token holds is a finding. So is text set in a
+literal `.white` or `.black`, and a page of one (`.ignoresSafeArea()`,
+a container, presentation or toolbar background), when `DESIGN.md`
+holds no such token. Left out, and counted on every run: a picture (a
+type that draws with `Canvas`, `Path` or shapes more often than it sets
+text, and holds no control; a `Shape`; a `Canvas`), code inside
+`#if DEBUG`, and the files `PALETTE_EXCLUDE` names. `check-ui` (palette)
+measures the product's screens on boards: each `data-frame`, or, on a
+board that marks none, each outermost `.phone` or `.device`. The page
+around them (a proposal's labels and notes) isn't read, and every run
+counts the boards that mark no screen. Inside a screen: every text,
+fill and border colour with a hue no token holds (one finding per
+colour per board), pure black or white text, and a pure screen ground.
+Images, SVG, `role="img"`, `.logo`, `.app-icon`, an `.icon` with a
+brand's class beside it, and `data-content` are content. Without
+`DESIGN.md` colours both are left out, and say so. Both run in claude-hook and pre-commit, `check-views` in lint too.
+Marked `practices-allow palette:` or `data-allow="palette: …"`. Not
+read yet ([ROADMAP.md](../ROADMAP.md)): text set in a constant (its
+colour is `check-design`'s), icons' colours, CSS gradients, Kotlin and
+Compose.
+
+On 5 Dec 2026, on an iOS app, the first version of these checks found
+144 palette findings in SwiftUI and 74 on boards. In SwiftUI, 90 were
+pictures (marketing art behind `#if DEBUG`, the mascot, the flags). On
+the boards, all 74 were a proposal's own labels or real apps' icons.
+The owner chose "cut the noise, then release" that day: 41 and 29 remain,
+each a colour the app's screens draw and `DESIGN.md` doesn't hold.
 
 ## Nothing anyone reads under 11 px
 
@@ -808,12 +1468,15 @@ active or pressed state that moves or resizes what's inside it.
 **What.** Proposals are drawn inside the real frame: the real window
 header (with the system's own window buttons on macOS), a phone's real
 status bar, the real neighbours, real copy, both themes, and the longest
-shipped language.
+shipped language. The real neighbours are the owner's: what sits beside
+it where they will use it.
 
 **Why.** On a phone app, the owner asked for real status-bar icons before
 choosing, to judge the spacing. On tern, a flow drawn as loose cards
 looked like "another app". In the app it already sat in the right frame,
-and the drawing misled the review.
+and the drawing misled the review. Jay's icons were shown beside two
+apps the agent picked, both dark. The owner judged them in their own
+Dock, among icons with depth and gloss, and rejected all three.
 
 **Apply.**
 1. Copy the frame from the live design or the app. Never redraw it from
@@ -826,9 +1489,40 @@ and the drawing misled the review.
    the lock screen with a Live Activity, and Android's status bar with
    an ongoing notification.
 4. Show a pseudo-locale for the longest strings.
+5. Ask the owner for a picture of where it will live: their Dock or
+   home screen for an icon, their desktop for a window. Show the
+   options there, beside what they actually run.
 
 **Check.** Every proposal shows its frame and both themes. The board
-names where its frame came from.
+names where its frame came from, and an icon's board shows the owner's
+own neighbours.
+
+## The longest value the code accepts
+
+**What.** Each board with someone's data is also drawn with the longest
+values the code lets in. The limits are read from its validation, not
+guessed.
+
+**Why.** On 2026-11-29 a row of four cards fitted every sample. The owner,
+looking at it: "I feel like this is a risk of not fitting onto the single
+row if more text is present". The server took a label and a description of
+512 characters and a serial of 64. The row's fixed widths held only at
+about 1440 px. Later, a long
+certificate subject squeezed a title to nothing on another board, and only
+an independent review found it: that board had no long case. The
+longest language ([Show it in real context](#show-it-in-real-context))
+covers the product's words, not the person's.
+
+**Apply.**
+1. For each value on the board, find its limit in the code: a validation
+   attribute, a column's length, a schema. Write it on the board.
+2. Draw the board again with every value at its limit, without a space to
+   break at, at the narrowest width it renders.
+3. Say which value gives way first, and where the full one is read.
+4. Draw the empty and the duplicate cases too: no label, two with the same.
+
+**Check.** The long board is among the boards, so `check-ui` measures it
+(contain, clip, gap). A reviewer reads its limits against the code.
 
 ## Both safe areas belong to the frame
 
@@ -875,6 +1569,33 @@ home indicator. A frame that draws no home indicator (marked
 width (480 px or less) with no frame marked. Other sizes go on the
 frame: `data-safe-top="24" data-safe-bottom="48"`.
 
+## Every scrolling screen ends the same distance above the tab bar
+
+**What.** Scrolled to the bottom, every tab's last content ends the same
+distance above a floating tab bar. That space is set in one place, a
+shared content margin every scrolling screen uses, never per screen.
+
+**Why.** On 2 Dec 2026 the owner scrolled Shrike's five tabs to the
+bottom. The last content sat about 23, 26, 30, 8 and 22 pt above the
+bar; on one tab the text nearly touched it. The owner: "Exactly the
+things which make the design look cheap." Each screen had chosen its own
+bottom padding.
+
+**Apply.**
+1. One modifier or token sets the space under every tab's scroll: a
+   shared `.contentMargins(.bottom, …)` or `.safeAreaPadding` from the
+   tab container, or a named step.
+2. Take every screen's own bottom padding and spacer out.
+3. Measure it on each tab, scrolled to the end, before calling it done.
+
+**Check.** `check-views` (end) finds, in Swift, a `ScrollView` or a
+`List { … }` whose content ends with `.padding(.bottom, N)`, or a
+`Spacer()` or `Color.clear` with `.frame(height: N)`, or that is given a
+bottom margin, all as numbers. A name passes. Marked
+`practices-allow end: <the reason>`. The distance itself is a
+screenshot gate still to build (ROADMAP.md): on each tab, scrolled to
+the bottom, the gap from the last content to the bar.
+
 ## A sheet's page is inert, and the board says so
 
 **What.** While a sheet or dialog is open, the page behind it takes no
@@ -908,8 +1629,8 @@ and text of an `aria-hidden` or `inert` page aren't measured.
 
 **What.** Screens speak in the product's own voice. Dialogs use little
 text and a button that names and does the action. Serious moments get
-calm words, not jokes. Who speaks (the app, never "we") is in
-[common/voice.md](../common/voice.md).
+calm words, not jokes. Who speaks (the app, never "we", except a
+companion's inclusive "we") is in [common/voice.md](../common/voice.md).
 
 **Why.** Tern's first-run lines carry its idea ("Bring your mail home.",
 "Only you hold the key."). Its inbox zero carried a meme, which a review
@@ -963,6 +1684,83 @@ sleepy again?".
 **Check.** Walk each flow and ask "what now?" after every action. The
 screen answers it.
 
+## A flow's steps keep their places
+
+**What.** Screens that follow each other with the same design, where
+only the content changes, put their shared parts at the same place on
+each: the picture, "Step 2 of 5" and the heading. Going back and on,
+nothing jumps.
+
+**Why.** On 2 Dec 2026 an app's five onboarding steps had the owl,
+"Step N of 5" and the question at five heights, 54 to 120 px down. The
+owner, going back and on: "it jumps up and down". Each screen matched
+its own board; the boards never matched each other. The text sat on the
+picture's bottom, so a two-line question lifted it, and the first step
+had no way back, so its row's room was missing.
+
+**Apply.**
+1. One header for the flow, built once: hang it from the top, so a longer
+   heading grows down, never up.
+2. A step without a part the others have (the first step's way back)
+   keeps that part's room.
+3. The same sizes on every step: the picture, the heading's type.
+4. A UI test walks the steps and compares the three places on each.
+
+**Check.** `check-ui` (flow) reads every board that says "Step N of M"
+(the language's `stepWords`) or is marked `data-flow="<name>"`. On each,
+the step's line, the first heading and the labelled picture beside it
+must start where most of the flow's screens have them. A hook's run on
+a few boards compares them with the others as last measured, kept by
+their content. A screen meant to differ is marked
+`data-allow="flow: <the reason>"`. Whether the app matches is
+board-match's and the UI test's.
+
+## A way back is a button you can see
+
+**What.** Every way back, and every way out of a screen, is a visible
+control with words or a known sign. A gesture (a swipe from the edge, a
+shake, a pull) may add a shortcut to it. It is never the only way. In a
+flow of steps, every step after the first has it, and what was entered
+stays.
+
+**Why.** On 29 Nov 2026 an iPhone app's changed setting opened two
+onboarding screens again. Their only way back was a swipe from the left
+edge, and VoiceOver's escape. The owner: "Zpět button must be there, the
+design cannot hide its intent and must be understandable even by non
+power users". A person who doesn't know the gesture is stuck, and
+nothing on the screen says so.
+
+On 1 Dec 2026 the same app's first run had five steps and no way back at
+all. Its later flow had the header, and the first run was never compared
+with it. The owner, on the last step of a beta: "No way back to revise
+events".
+
+**Apply.**
+1. Draw the way back on the board, in its place: the same one on every
+   screen of the flow.
+2. In a flow of steps, give every step after the first the same header.
+   A test turns back from the last step to the first and finds what was
+   entered.
+3. Keep the swipe and the escape as shortcuts. They call the same
+   function as the button.
+4. A screen that closes by itself, or whose only way on is a decision
+   the app needs, says so with its buttons. Mark the line of a gesture
+   that needs no button: `// practices-allow back: <the reason>`.
+
+**Check.** `check-views` (back) reads the Swift files (`MOTION_FILES`).
+It finds a gesture that reads `startLocation.x <` and calls a function
+no `Button` in the project calls. A marked line needs a reason of three
+words or more. It runs in lint, in claude-hook after an edit and on
+Stop, and in pre-commit.
+
+`check-ui` (step) reads the boards. One that says "Step 2 of 5", in its
+language's words (`stepWords` in copy-rules), needs a button or link
+whose name starts as a way back does (`backWords`). A step under a dialog
+is inert and isn't read. A step that can't be undone is marked
+`data-allow="step: <the reason>"`. Not read yet (ROADMAP.md): a sheet's drag
+down, VoiceOver's escape alone, Kotlin and Compose, and the web. Whether
+the button is easy to see is review.
+
 ## Motion with a reason
 
 **What.** A motion tells a small story tied to the product's idea, plays
@@ -976,10 +1774,90 @@ have said nothing.
 
 **Apply.**
 1. Use the product's own mark or objects instead of a generic spinner
-   wherever it waits.
+   wherever it waits. Every wait over about a second shows it, and a
+   pressed control shows it too ([feedback.md](feedback.md)).
 2. Play one-off moments once. Loop only while work is actually
    happening.
 3. Give every motion a still frame for reduced motion that still makes
    sense.
 
-**Check.** Turn on reduced motion. Every screen still reads correctly.
+A resize is motion too: its frames never show squashed words
+([below](#a-resize-never-shows-a-squashed-frame)).
+
+**Check.** `check-ui` (motion) renders every board with reduced motion,
+and flags any animation that still loops there. A loop that is the
+content itself is marked `data-allow="motion: …"`. Every other check
+measures the same reduced-motion render. Whether every screen still
+reads correctly with reduced motion, and whether a motion tells the
+product's story, is review.
+
+## A selection switches at once
+
+**What.** Choosing a bar, a row or a tab changes the highlight in the
+same frame. The old choice goes dark and the new one lights at once.
+Nothing fades between them. A highlight that slides from the old place
+to the new one is the only exception, and it moves as one piece.
+
+**Why.** On 25 Nov 2026 the owner tapped one bar after another on an
+iPhone app's two-week chart. It flickered: for a moment the old and the
+new bar were both lit. The code set the selected day inside
+`withAnimation(.snappy)`, and each bar's colour followed the selection.
+So the two bars faded across each other. Apple's own Screen Time chart
+switches at once.
+
+**Apply.**
+1. Set the selection without animation. Animate what moves because of
+   it, such as a scroll to the chosen row, on its own.
+2. Numbers that change with the selection may roll
+   (`.contentTransition(.numericText())`), as long as the bars don't fade.
+3. A highlight that slides on purpose (a capsule under the chosen tab)
+   is one shape that moves. Mark that line with
+   `// practices-allow motion: <the reason>`.
+
+**Check.** `check-motion` reads the Swift files (`MOTION_FILES`). It
+finds a selection state set inside `withAnimation`, or followed by
+`.animation(_:value:)`. A selection state is a name like `selected…`,
+`selection…`, `highlighted…`, `…Selection` or `…Selected`;
+`MOTION_SELECTION` adds the app's own. A marked line needs a reason of
+three words or more. It runs in lint, in claude-hook after an edit and
+on Stop, and in pre-commit. Kotlin, Compose and the web aren't read yet
+(ROADMAP.md). Whether a highlight under another name cross-fades is
+review.
+
+## A resize never shows a squashed frame
+
+**What.** When a window or a panel changes size, its content is laid out
+at the new size for every frame it shows. No frame shows content scaled
+to a size it wasn't laid out for: words never stretch or squash, even
+for a tenth of a second.
+
+**Why.** Gentes' Settings window shrinks to fit each tab. The owner,
+2026-11-18: "I noticed i opened Gerntes settings and went to the Privacy
+tab (which is not as tall as the first tab), and the contents were
+squashed before they re-rendered and text was looking good again, as if
+something was rendered first at 150 px (an exampple), the squashed to
+like 80 px and then re-rendered at 80 px to be nice". Then: "make this
+last re-rendering issue another rule and check pls". The window changed
+size in code, and macOS scaled the last picture it had into the new
+bounds until the app drew again, a frame or two later. Gentes f5c8854
+pins that picture to the window's top left while it resizes: cropped,
+never scaled.
+
+**Apply.**
+1. Resize without the system's frame animation, or lay the content out
+   at every frame of it.
+2. Follow what the platform does with tabs. macOS Settings windows
+   animate their height between tabs, with the content laid out at every
+   frame; a fixed-size window is the other way.
+3. Animate a panel's size (its height, a clip, a crossfade), never a
+   scale of its content. A scale that keeps the shape (a popover
+   appearing) is fine.
+4. Record the resize frame by frame (a screen recording, or animations
+   slowed down) and look at each frame. The words keep one size
+   throughout.
+
+**Check.** `check-ui` (squash) flags an element holding words that is
+drawn scaled out of its shape (`scaleY(.7)`), and one that plays a
+`@keyframes` rule that would scale it so, under any media. A drawing
+whose squash is its idea, with no words in it, isn't measured. The app's
+own resize is review: record it and look at every frame.
