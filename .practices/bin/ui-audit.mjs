@@ -1,5 +1,6 @@
 // The UI gate's measuring half: renders each HTML board in headless Chrome
-// at every width and theme, and measures what ui/visual-craft.md asks.
+// at every width and theme, and measures what ui/visual-craft.md asks
+// (with ui-motion, ui-join, ui-corner, ui-controls, ui-family and others beside it).
 // check-ui runs it; read that script for the settings. No packages: it
 // talks to Chrome over --remote-debugging-pipe (any Node 18+).
 //
@@ -15,20 +16,28 @@
 // or dark color-scheme) renders in the first theme only: the other would
 // draw the same pixels (Scops, 2026-11-16: 348 renders where 87 would do).
 //
-// Exit 0: no findings. 1: findings (printed, grouped). 2: it couldn't
-// measure (no Chrome, a page that didn't load): never "clean".
+// Exit 0: no findings. 1: findings. 2: it couldn't measure: never "clean".
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { startChrome } from "./ui-chrome.mjs";
+import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
+import { serve } from "./ui-serve.mjs";
 import { markAudit } from "./ui-mark.mjs";
+import { motionAudit } from "./ui-motion.mjs";
+import { typeAudit } from "./ui-type.mjs";
+import { eachRender } from "./ui-each.mjs";
+import { flowAnchors, flowFindings } from "./ui-flow.mjs";
+import { objectAppearances, objectFindings } from "./ui-object.mjs";
+import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
-import { RULE, fixedWidth, THEMED } from "./ui-board.mjs";
+import { fixedWidth, THEMED } from "./ui-board.mjs";
+import { report } from "./ui-report.mjs";
+import { readScale, scaleAudit } from "./ui-scale.mjs";
+import { readDesign } from "./ui-design.mjs";
 import { loadRules } from "./copy-audit.mjs";
 
 const opts = { widths: "1100 1440", themes: "light dark", targets: "button, a[href], [role=button], input, select, textarea, summary",
-  states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "",
-  "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "",
+  states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "", root: "", supplied: "",
+  "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "", scale: "", design: "", "design-note": "",
   "mark-stroke": "1", "mark-brand": "10", "mark-small": "24" };
 const files = [];
 const argv = process.argv.slice(2);
@@ -38,16 +47,26 @@ for (let i = 0; i < argv.length; i++) {
 }
 const die = (msg) => { console.error(`check-ui: ${msg}`); process.exit(2); };
 if (!files.length) die("no boards given");
+// The scale every margin, padding, gap and radius is a step of (ui-scale.mjs); none declared, none measured.
+let scale = null;
+if (opts.scale) {
+  const got = readScale(opts.scale);
+  if (got.errors.length) die(`can't read the scale, so it can't judge a spacing or a radius:\n${got.errors.map((e) => "  - " + e).join("\n")}`);
+  if (got.scale.spacing.length || got.scale.radius.length) scale = got.scale;
+  else opts.scale = "";
+}
+const design = readDesign(opts.design); // the action colour, palette and radii (ui-design.mjs); none declared, none measured
+opts.design = design ? opts.design : "";
 if (!opts.chrome || !existsSync(opts.chrome)) die(`no Chrome at "${opts.chrome}". Fix: install Google Chrome or Chromium, or set UI_CHROME in .practices/config.`);
 
-const { send, events, sleep, openPage, cleanup } = startChrome(opts.chrome, die);
+const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
 
 // --- What runs in the page. Returns { findings, measured } for one render.
 function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
-  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "sheet",
-    "copy", "fact"]; // copy and fact are check-copy's, marked on the same boards
+  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "object", "concentric", "near", "lone", "sheet", "action", "palette", "shape",
+    "busy", "working", "motion", "squash", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
   // Scops' boards had false contrast findings under the scrim (2026-11-16).
@@ -395,10 +414,11 @@ function audit(cfg) {
     if (Math.abs(off) > 3 && !allowNode(e, "centre")) add("centre", e, `centred "${words(e)}" sits ${px(Math.abs(off))} px ${off < 0 ? "left" : "right"} of its column's axis.`);
   }
 
-  // icon: every main button carries one from the family.
+  // icon: every main button carries one that draws something; whose it is: ui-family.mjs.
+  const iconDrawn = (e) => [...e.querySelectorAll("svg, img, [class*=icon]")].some((i) => { const r = i.getBoundingClientRect(); return r.width > 0.5 && r.height > 0.5; });
   for (const e of outer) {
     if (!/^(BUTTON)$/.test(e.tagName) && !e.matches("[role=button]")) continue;
-    if (!words(e) || e.querySelector("svg, img, [class*=icon]") || segment(e) || allowNode(e, "icon")) continue; // a tab is no main button
+    if (!words(e) || iconDrawn(e) || segment(e) || allowNode(e, "icon")) continue; // a tab is no main button
     add("icon", e, `the button "${words(e)}" has no icon.`);
   }
 
@@ -606,34 +626,34 @@ function audit(cfg) {
 }
 
 // --- Run every board at every width and theme.
-const runs = [], marks = new Map(), rendersOf = new Map();
-const { vague } = await loadRules(opts["copy-rules"]);
+const { urlOf } = await serve(opts.root, die);
+const without = new Set(); // boards measured without a file the design tool supplies
+const runs = [], flows = new Map(), objects = new Map(), marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
+const { vague, load: loadWords, retry: retryWords, step: stepWords, back: backWords } = await loadRules(opts["copy-rules"]);
 try {
-  const sessionId = await openPage();
+  const sessionId = await openPage(["Page", "Runtime", "Animation"]);
   const s = (m, p) => send(m, p, sessionId);
-  await s("Page.enable");
-  await s("Runtime.enable");
-  await s("Animation.enable");
   for (const file of files) {
-    const url = pathToFileURL(resolve(file)).href;
+    const url = urlOf(file);
     const own = fixedWidth(file);
     const widths = own ? [own] : opts.widths.split(/\s+/).filter(Boolean).map(Number);
     const themes = opts.themes.split(/\s+/).filter(Boolean);
     let themed = true;
     rendersOf.set(file, 0);
+    let missing = [];
     for (const theme of themes) for (const width of widths) {
+      if (missing.length) break; // it isn't the page: nothing else about it is true
       if (theme !== themes[0] && !themed) continue; // no dark rules: the other theme draws the same pixels
       await s("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-      await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }, { name: "prefers-reduced-motion", value: "reduce" }] });
-      await s("Animation.setPlaybackRate", { playbackRate: 0 }); // every run measures the same frame
-      events.length = 0;
-      await s("Page.navigate", { url });
-      const t0 = Date.now();
-      while (!events.some((e) => e.method === "Page.loadEventFired" && e.sessionId === sessionId)) {
-        if (Date.now() - t0 > 30000) throw new Error(`${file} didn't load in 30 s`);
-        await sleep(25);
+      const got = unsupplied(await load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "reduce" }, file), opts.supplied);
+      missing = got.missing;
+      if (got.left) without.add(file);
+      if (missing.length) {
+        rendersOf.set(file, 1);
+        const findings = missing.map((m) => ({ rule: "missing", text: missingText(m), key: m.url, y: 0, where: "" }));
+        runs.push({ file, theme, width, findings, measured: { contrastMeasured: 0, contrastSkipped: 0, pending: [] } });
+        break;
       }
-      await s("Runtime.evaluate", { expression: "document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))", awaitPromise: true });
       if (theme === themes[0] && rendersOf.get(file) === 0) {
         const t = await s("Runtime.evaluate", { expression: THEMED, returnByValue: true });
         themed = t.exceptionDetails ? true : t.result.value !== false;
@@ -647,7 +667,24 @@ try {
       // The marks once per board, on the first render, before contrast hides the text's colour.
       if (!marks.has(file)) marks.set(file, await markAudit(s, width, opts, decodePng));
       result.findings.push(...marks.get(file));
+      // The faces once per board: what Chrome really drew each text in, and the figures of times.
+      if (!types.has(file)) types.set(file, await typeAudit(s));
+      result.findings.push(...types.get(file));
+      // The icons once per board: from the family, never a font or a stock set.
+      result.findings.push(...(families.get(file) || families.set(file, await familyAudit(s)).get(file)));
+      // Joined lines, a block's corners, stacked buttons and long menus: at every render (ui-each.mjs).
+      result.findings.push(...(await eachRender(s, { load: loadWords, retry: retryWords, step: stepWords, back: backWords }, design, opts.targets)));
+      // Every margin, padding, gap and radius a step of the scale, as computed at this width (ui-scale.mjs).
+      if (scale) result.findings.push(...(await scaleAudit(s, scale)));
+      // Where each screen of a flow puts its anchors, compared across boards once all are measured (ui-flow.mjs).
+      if (!flows.has(file)) flows.set(file, []);
+      flows.get(file).push({ render: `${theme} ${width}`, entries: await flowAnchors(s, { step: stepWords }) });
+      // Every appearance of a marked object, once per board, compared across boards once all are measured (ui-object.mjs).
+      if (!objects.has(file)) objects.set(file, { render: `${theme} ${width}`, appearances: await objectAppearances(s) });
       if (result.measured.pending.length) await pixelContrast(s, result, width);
+      // Busy controls and loops once per board, last: it may load the board again with motion allowed.
+      if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));
+      result.findings.push(...motions.get(file));
       runs.push({ file, theme, width, ...result });
     }
   }
@@ -655,40 +692,6 @@ try {
   die(err.message);
 }
 
-// --- Report: grouped by rule, one line per fault with every render it showed in.
-const grouped = new Map();
-let measured = 0, skipped = 0;
-for (const run of runs) {
-  measured += run.measured.contrastMeasured;
-  skipped += run.measured.contrastSkipped;
-  for (const f of run.findings) {
-    const k = `${run.file}|${f.rule}|${f.key}`;
-    if (!grouped.has(k)) grouped.set(k, { ...f, file: run.file, seen: new Set(), copies: 0 });
-    const g = grouped.get(k);
-    const render = `${run.theme} ${run.width}`;
-    if (!g.seen.has(render)) g.seen.add(render); else if (g.seen.size === 1) g.copies++;
-  }
-}
-const order = Object.keys(RULE);
-const list = [...grouped.values()].sort((a, b) => order.indexOf(a.rule) - order.indexOf(b.rule) || a.file.localeCompare(b.file) || a.y - b.y);
-let last = "";
-for (const g of list) {
-  if (g.rule !== last) {
-    last = g.rule;
-    const [rule, fix, deliberate] = RULE[g.rule];
-    const n = list.filter((x) => x.rule === g.rule).length;
-    console.log(`\n[${g.rule}] ${n} finding${n > 1 ? "s" : ""}. Rule: ${rule} (.practices/docs/${RULE[g.rule][3] || "ui/visual-craft.md"}).`);
-    console.log(`  Fix: ${fix}`);
-    if (deliberate !== "-") console.log(`  Deliberate (${deliberate})? Mark the element or its group: data-allow="${g.rule}: <the reason>".`);
-  }
-  const seen = g.seen.size === rendersOf.get(g.file) ? "" : ` [${[...g.seen].join(", ")}]`;
-  const copies = g.copies ? ` (and ${g.copies} more like it)` : "";
-  console.log(`  - ${g.file}, ${g.y} px down: ${g.text}${copies}${g.where ? " " + g.where : ""}${seen}`);
-}
-const n = grouped.size;
-const full = opts.themes.split(/\s+/).filter(Boolean).length * opts.widths.split(/\s+/).filter(Boolean).length * files.length;
-const fewer = runs.length < full ? `; fixed-width boards at their own width, boards with no dark rules in one theme` : "";
-console.log(`\ncheck-ui: ${files.length} board${files.length > 1 ? "s" : ""}, ${runs.length} render${runs.length > 1 ? "s" : ""} (${opts.themes} × ${opts.widths} px${fewer}): ${n ? n + " finding" + (n > 1 ? "s" : "") : "no findings"}.`);
-console.log(`check-ui: contrast measured on ${measured} text runs${skipped ? `; ${skipped} could not be measured` : ""}.`);
+for (const [file, found] of [...flowFindings(flows), ...objectFindings(objects)]) for (const f of found) runs.find((r) => r.file === file && `${r.theme} ${r.width}` === f.render)?.findings.push(f);
 cleanup();
-process.exit(n ? 1 : 0);
+process.exit(report({ runs, rendersOf, without, files, opts }) ? 1 : 0);

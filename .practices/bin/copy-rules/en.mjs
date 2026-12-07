@@ -36,3 +36,13 @@ export const rules = [
 // Buttons whose whole label names no outcome (check-ui outcome, ui/visual-craft.md, "Every button
 // names its outcome").
 export const vagueButtons = ["cancel", "ok", "okay", "yes", "no", "confirm", "submit", "accept", "decline", "proceed", "abort", "dismiss"];
+
+// A button that starts with one of these asks the person to fetch what the screen is for
+// (common/it-just-works.md, "The app loads it by itself"); with one of the second list it is a retry after a failure.
+export const loadButtons = ["load", "fetch", "get data", "show data", "retrieve"];
+export const retryWords = ["again", "retry"];
+
+// A flow's step as a board says it (a regex, the step first), and how a way back's name starts
+// (ui/visual-craft.md, "A way back is a button you can see").
+export const stepWords = ["step (\\d+) of (\\d+)"];
+export const backWords = ["back", "previous"];

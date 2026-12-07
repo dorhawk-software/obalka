@@ -98,15 +98,19 @@ git clone https://github.com/dorhawk-software/practices ~/src/practices
 - **commit-msg:** no session IDs or session links, and no private names, in
   the message (`check-commit-msg`;
   [common/commits.md](../common/commits.md)).
-- Neither runs a compiler or needs more than git and bash. When Rust files
-  are committed, pre-commit also runs the Rust gate; when JavaScript or
-  TypeScript files are, the JS/TS gate and the tests (step 7).
+- Neither runs a compiler or needs more than git and bash. Pre-commit
+  also runs the checks of the files committed (boards, copy, code), and
+  the lint gate when code is: the Rust gate for Rust files, the JS/TS gate
+  and the tests for JavaScript or TypeScript (step 7), and the gate for
+  Swift, Kotlin, Java, Go, Python or Dart.
 - Commit `.practices/` whole, with `.claude/skills/` and
   `.github/workflows/practices.yml`; `install-hooks` runs once per clone
   ([how it works](how-it-works.md)).
 - `bin/install` also gives agents the rules (`.practices/rules.md`), the
   docs (`.practices/docs/`) and the skills (`.claude/skills/`). Restart
   the agent session afterwards: a running one doesn't load them.
+- Its last lines name each gate that is off here and how to turn it on
+  ([Adoption says what is off](../common/gates.md#adoption-says-what-is-off)).
 - `.github/workflows/practices.yml` pulls new releases weekly as a pull
   request. Allow GitHub Actions to create pull requests in the
   repository's settings (Settings, Actions, General).
@@ -125,7 +129,10 @@ checks again on a clean machine
   release needs more.
 - Secrets: `PRIVATE_TERMS` (the same patterns as `dev/private-terms`) so CI
   checks names too. Without it, CI says it skipped the check.
-- The workflow itself comes from your language's page (step 7).
+- The workflow: Rust calls `rust-ci.yml` (its page, step 7); any other
+  stack calls `practices-ci.yml`, which re-checks the pushed commit
+  messages, runs `.practices/bin/lint` and holds the coverage floors
+  against the base branch ([how it works](how-it-works.md)).
 
 ## 6. CHANGELOG.md and not-now.md
 
@@ -159,8 +166,14 @@ next to the code, in the same commit ([common/not-now.md](../common/not-now.md))
 | Language | Its page | What it adds |
 | --- | --- | --- |
 | Rust | [Start a Rust project](start-a-rust-project.md) | workspace, lints as errors, cargo deny, pinned toolchain, coverage floors, file size and unsafe checks, the CI workflows, the Claude Code hook |
-| TypeScript / React Native | [typescript/lints.md](../typescript/lints.md#how-practicesbinlint-runs-it), then [mobile/](../mobile/ci.md) for an app | `tsc --noEmit` and the npm scripts in `NPM_CHECKS` as the gate, the tests on commit, file sizes; no setup page or CI workflow yet ([ROADMAP.md](../ROADMAP.md), phase 7) |
-| Websites | not yet | comes from the dorhawk.software site; see [ROADMAP.md](../ROADMAP.md), phase 7 |
+| TypeScript / React Native | [typescript/lints.md](../typescript/lints.md#how-practicesbinlint-runs-it), then [mobile/](../mobile/ci.md) for an app | `tsc --noEmit` and the npm scripts in `NPM_CHECKS` as the gate, the tests on commit, file sizes, coverage floors per folder, CI from `practices-ci.yml`; no setup page yet ([ROADMAP.md](../ROADMAP.md), phase 7) |
+| Websites | not yet | the common checks (`check-site`, `check-scale`, file sizes) and CI from `practices-ci.yml`; a setup page comes from the dorhawk.software site ([ROADMAP.md](../ROADMAP.md), phase 7) |
+
+A project with a UI (an app's screens, a website, design boards) also
+writes `DESIGN.md` before its first commit: `check-design` refuses every
+commit without one ([ui/design-before-build.md](../ui/design-before-build.md#a-project-with-a-ui-has-a-designmd)).
+Its front matter declares the design the identity pass agreed: colours,
+type, spacing and radii, in the format of `templates/DESIGN.md.example`.
 
 For a language with no page yet, steps 1 to 6 still apply whole. Its own
 checks can go in `.practices/lint.d/` until the practices have them
@@ -190,6 +203,7 @@ Every project:
 - [ ] `PRIVATE_TERMS` secret set in the repository
 - [ ] `CHANGELOG.md` with Unreleased and the five kinds
 - [ ] `docs/engineering/not-now.md`
+- [ ] A project with a UI: `DESIGN.md` declares its design (`check-design` passes)
 - [ ] The first commit goes through both hooks
 
 Then your language's checklist, on its page (step 7).
