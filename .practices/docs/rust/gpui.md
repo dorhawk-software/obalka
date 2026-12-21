@@ -1,6 +1,6 @@
 # Rust: GPUI desktop apps
 
-What applies to apps built on GPUI (directly or through `gpui-kit`): build profiles that keep frames smooth in development, headless window tests, a journey suite that drives the real app shell, a demo mode, window buttons on macOS, CI packages, and how to keep a patched GPUI current.
+What applies to apps built on GPUI (directly or through `gpui-kit`): build profiles that keep frames smooth in development, headless window tests, a journey suite that drives the real app shell, a demo mode, window buttons on macOS, a pop watcher, a still check and room measured in the window, rounded corners that GPUI doesn't clip, CI packages, and how to keep a patched GPUI current.
 
 Links point at commits in [Crake](https://github.com/dorhawk-software/crake).
 
@@ -88,6 +88,99 @@ Keep a table of the variables in the project's docs.
 **Apply.** Add `<APP>_BENCH=1`, which logs build, layout and paint time per frame and a summary on exit. Document how to profile.
 
 **Check.** A "faster" commit quotes before and after medians.
+
+## A pop watcher in debug builds
+
+**What.** A debug build logs each change that lands in one frame. Every
+part that comes, goes or changes its look carries a probe: a `canvas`
+child, absolute and full size, whose prepaint reports the part's id, its
+bounds, the part of it inside every clip (`window.content_mask()`), and
+the opacity and fill its code set. As each frame starts, a watcher
+compares it with the frame before. A pop is a part that appears already
+shown, vanishes while still shown, or changes its tone, opacity or size
+in one step and then stays, after standing still for 100 ms. An
+animation changes it again a frame later. The log says `pop:` and names
+the part. A release build's probe records nothing.
+
+**Why.** Five changes in Jay swapped in a frame in one day (11 Dec 2026),
+and reading code can't find the ones made by how the drawing is built: a
+part drawn in another layer, a section that stops being drawn. Its first
+walk with the watcher logged 19 pops. 8 came from the app's first frame
+and 4 from a dragged project drawn in a layer with no probe; both were
+fixed in the watcher. The other 7 were real.
+
+**Apply.**
+- Key the probes by an enum of the app's parts (`Part::Row(EntityId)`),
+  never a string. The same part drawn in another layer (a carried row)
+  carries the same id.
+- GPUI keeps an element's opacity to itself, so a probe takes it from its
+  code. A part inside a fading wrapper is counted through the wrapper's
+  probe: a probe whose bounds take another in multiplies its opacity. A
+  wrapper probes before its children, its child after its own content.
+- A selection's tone passes as `selected`: it switches at once.
+- Where a part stands isn't watched: scrolling moves everything.
+- Take the window's first drawing, and a resize, as where watching
+  starts.
+- A journey test fails on a logged pop; until there is one, a walk's log
+  is read for it.
+- The watcher's comparison is a pure function with unit tests: a row
+  shown at once, one fading in, a tone that jumps, one that eases, the
+  selection.
+
+**Check.** Review: does every part that comes and goes carry a probe?
+check-motion's pop rule reads the code for a style switched on a state;
+the watcher finds what code can't show.
+
+## A still check beside the pop watcher
+
+**What.** The window tests fail when a change moves a part it doesn't
+name. Each scenario records every probe's bounds before the change. It
+then reads each frame for as long as the change's timing runs. A part of
+another kind than the watched one fails the test if an edge moves a
+pixel or more. The change's motion line can allow it: it names the kind
+in `also`, and its note says why.
+
+**Why.** On 14 Dec 2026 a row closing into its one-line note moved every
+row below it by 4 px. The move was animated, so the pop watcher saw no
+pop; only the owner's walk found it. At its first run, the still check
+found 8 of the app's 27 scenarios moving other parts. Each move was by
+design, and each line now names it. The app has no public history to
+link to.
+
+**Apply.**
+- Reuse the pop watcher's probes and frames: no new drawing code.
+- Compare by part id, so a part keeps its identity as it moves.
+- Parts that arrive or leave during the change aren't compared; the pop
+  watcher judges those.
+- The contract's own test refuses an `also` whose note lacks the
+  sentence "Moves with it (also): …". Whether the reason holds is review.
+- Prove it once: put the old shift back and see it name the part.
+
+**Check.** It runs with the window tests. Review: does each new change's
+scenario run under it?
+
+## Room is measured in the window
+
+**What.** A window test measures every control in the header. Each
+keeps 8 px above and below it, and on macOS starts past the window
+buttons' room. It reads the probes' bounds over a terminal and on a
+project page.
+
+**Why.** On 14 Dec 2026 a page's way back stood 36 px tall in a 40 px
+header, 2 px from its edges. No check read what the window drew; the
+owner found it cramped. The test's first run found a second one: a
+32 px button 4 px from the edges. The app has no public history to link
+to.
+
+**Apply.**
+- Probe the bar and each control in it (`Part::Header`, `Part::Back`).
+- Leave out what a control holds, such as its label.
+- The room is a step of DESIGN.md's spacing scale, named beside the
+  constant.
+- A new page or bar needs its own call in the test.
+
+**Check.** It runs with the window tests. Review: does a new page, bar
+or control get measured?
 
 ## Window buttons on macOS
 
@@ -238,6 +331,62 @@ fn no_translation_names_a_modifier() {
     }
 }
 ```
+
+## Rounded corners don't clip
+
+**What.** GPUI clips children to a rectangle, never to rounded corners.
+A child that fills a rounded element's corner rounds that corner itself:
+the parent's radius minus its border width. `overflow_hidden()` on a
+rounded element doesn't round its children.
+
+**Why.** A GPUI app's Settings pane (2026-11-18) drew three small
+pictures of a window, 64 × 44 px, each
+`.rounded(px(7.)).overflow_hidden().border_1()` with a square sidebar
+child. On screen, the sidebar's square corners showed past the picture's
+rounded ones. GPUI's `ContentMask` holds only bounds, no corner radii
+(gpui-fast 0.1.16, `src/window.rs`). The HTML design board looked right:
+CSS's `overflow: hidden` does clip to rounded corners. The owner:
+"settings switcher has clipping (no idea how this was NOT caught by a
+rule and or check - extend pls)".
+
+**Apply.**
+```rust
+div()
+    .w(px(64.))
+    .h(px(44.))
+    .rounded(px(7.))
+    .border_1()
+    .child(
+        div()
+            .absolute()
+            .left_0()
+            .top_0()
+            .bottom_0()
+            .w(px(20.))
+            .rounded_l(px(6.)) // 7 px, less the 1 px border
+            .bg(side),
+    )
+```
+1. Round each child that reaches a corner, on the corners it reaches
+   (`rounded_l`, `rounded_tr`).
+2. Its radius is the parent's minus the border between them: 7 − 1 = 6.
+3. Keep `overflow_hidden()` off a rounded element. When the clip does
+   other work (a row that slides out of it), every corner child rounds
+   its own corners, and a comment on the clip's line or the one above
+   says why, in three words or more:
+   `// practices-allow clip: the row slides out of it`.
+4. The board can't show this, so compare the app itself with the board,
+   at 2× or more.
+
+**Check.** `check-gpui-clip`, in the lint gate of a GPUI app (claude-hook,
+pre-commit, CI). An element that rounds and clips in one builder chain is
+a finding, with its fix. It reads a chain over many lines, and a
+one-parameter closure that goes on with the element
+(`.when(on, |d| d.rounded(px(4.)))`). A call inside `.child(…)` is
+another element; comments and strings are skipped. It doesn't follow an
+element built over several statements through a variable, or one rounded
+in a helper and clipped by its caller. Whether each corner child has the
+right radius is review: look at the app at 2×.
 
 ## CI packages for GPUI on Linux
 

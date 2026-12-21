@@ -24,8 +24,8 @@ Put the rules a project adopts in its CLAUDE.md (or its agent instructions file)
 
 **Apply.**
 - `.practices/bin/disk-guard` runs from `.practices/bin/claude-hook`.
-- Set the floor in `.practices/config`, for example `DISK_FLOOR_GB=300`.
-- It checks the disk of cargo's build directory, not the project's.
+- Set the floor in `.practices/config`, for example `DISK_FLOOR_GB=300`. On a disk smaller than three times the floor, the floor is a third of the disk.
+- It checks every disk the builds write to, not the project's: cargo's build directory, Xcode's DerivedData (wherever Xcode puts it, a link to another disk followed), Gradle's home and build folders, `node_modules` and `.next`. Under the floor it names the biggest of them on that disk.
 
 **Check.** The hook is in `.claude/settings.json` or the practices plugin. `df -h` before anything that builds a lot.
 
@@ -114,6 +114,21 @@ Never work around the failure with `CARGO_BUILD_BUILD_DIR`, `CARGO_TARGET_DIR` o
 
 **Check.** A session that stopped mid-plan stopped for a question only the developer could answer.
 
+## Feedback is asked in a questionnaire
+
+**What.** When the agent needs an answer from the owner, it asks in its question dialog, never in the prose of a report. Each question has two to four options, the recommended one first. The agent chooses the form: one questionnaire of several steps, or one question after another.
+
+**Why.** On 2026-11-27 a design review ended in a long report with four open decisions as numbered paragraphs. The owner wrote: "give me questionnaire if you need some answer". Asked as four steps in the dialog, all four were answered in one pass. A question inside a report waits until the owner reads to its end, and its answer has to be typed out.
+
+**Apply.**
+1. Independent questions the owner can answer from what is on the screen go in one questionnaire, up to four steps.
+2. Ask one after another when an answer changes the next question, or when a question needs its own picture or explanation first.
+3. Every step stands alone: what was found, what it names, the options in plain words. The owner may see only the dialog.
+4. The report says what was done and found; the decisions are in the dialog. Work that doesn't depend on the answers goes on meanwhile ("Keep going on an agreed plan").
+5. A design round follows [ui/design-before-build.md](../ui/design-before-build.md), "The owner answers one question at a time": the page's link and the board's name in each step.
+
+**Check.** `check-asked`, run by claude-hook when the agent's turn ends (Stop). It reads the session's transcript: a last message that asks in prose (a "Decisions for you" heading, a closing question, two or more questions, "say if", "let me know which"), in a turn that never opened the question dialog, sends the agent back to ask there. Quoted speech, code and block quotes aren't read. Blocked twice on the same message, the agent may stop, and the person is told. Until 1.17.1 the rule was an instruction only; the owner: "it missing seems like a bug to me". Left to review: whether one questionnaire or one question after another fits, and whether each step stands alone.
+
 ## Screenshots don't flash the screen
 
 **What.** Capture a window from its own pixels, for example X11's `XGetImage` through a small script. Never take bursts through the desktop's screenshot portal, which flashes the whole screen.
@@ -123,6 +138,72 @@ Never work around the failure with `CARGO_BUILD_BUILD_DIR`, `CARGO_TARGET_DIR` o
 **Apply.** Use the project's window-capture script for the app and headless Chrome for HTML. Delete full-screen captures after cropping.
 
 **Check.** No more than one or two portal captures in a session.
+
+## Long gates run in the main session
+
+**What.** A gate that takes minutes (a simulator suite, a pixel match) runs in the agent's main session, one at a time. A sub-agent writes code and runs the quick checks; it hands the long gate back. An agent's work is done only once it has stopped: before a gate starts, no other agent still runs one.
+
+**Why.** On 2026-11-21 a Scops sub-agent waited for its UI suite in the background and was stopped as stalled, twice, with its work uncommitted. An agent from that morning, whose work had been committed hours before, still ran its own suite under the shared lock.
+
+**Apply.**
+1. A sub-agent's brief names the long gates it leaves to the main session.
+2. Before a long gate, list the running agents and test processes, and stop the orphans.
+3. Run a gate in the foreground with a timeout, or in the background with its notification awaited; never in a sleep loop.
+
+**Check.** Review: which agents run is visible only to the session that started them.
+
+## Only the lock's own script waits for the lock
+
+**What.** A shared lock is taken and waited for only by the script that owns it. That script can take over a lock whose holder is gone; a loop written around it can't.
+
+**Why.** Scops' pixel match keeps a lock folder with the holder's process ID, and takes it over when that process is gone. On 2026-11-21 an agent waited for it in its own `until [ ! -d lock ]; do sleep 5; done`. A killed run left the lock behind, twice, and the loop waited for hours on a lock nobody held.
+
+**Apply.** Call the gate's script and let it wait. To run two gates in turn, run them one after the other; never poll another gate's lock.
+
+**Check.** todo: a PreToolUse claude-hook could refuse a command that polls a `*.lock` path in a loop.
+
+## Simulators run one at a time until the machine is measured
+
+**What.** A gate runs one simulator or emulator at a time, under its own
+lock. Running several at once on the developer's machine waits until
+load, temperature and memory are measured there, and found to have room.
+
+**Why.** On 2026-11-23 three iOS simulators shot a screenshot gate at
+once on a 64 GB M-series laptop. The shots fell from 395 s to 163 s. The
+laptop reached a load average of 387, every core at 94–100 %, up to
+103 °C, with 52 GB of memory in use; the run was stopped that day.
+Xcode's own parallel testing was worse for this: it gave the whole test
+class to one clone, and copied 3.1 GB per clone to the internal disk.
+
+**Apply.**
+1. One simulator at a time, under the gate's lock
+   ([above](#only-the-locks-own-script-waits-for-the-lock)).
+2. Before parallel runs become a default, measure them on the machine,
+   with nothing else running: load average, temperature, memory. Try two
+   devices, not three.
+3. Parallel runs go to a machine with the room for them, such as CI.
+4. Write the measurement and the decision down
+   ([not-now.md](not-now.md)).
+
+**Check.** todo: claude-hook could refuse booting a second simulator
+while one is booted (`xcrun simctl list devices booted`).
+
+## Don't edit a script while it runs
+
+**What.** A script that a run is executing isn't edited until the run
+ends. Wait, or stop the run first.
+
+**Why.** bash reads a script as it runs, line by line. On 2026-11-23 a
+screenshot gate's `run.sh` was edited during a run. The run died with
+"syntax error near unexpected token" after minutes of shots it had
+already taken.
+
+**Apply.** Before editing a gate's script, check that no run of it is
+going (`pgrep -fl run.sh`). A script whose body is one function, called
+as `main "$@"; exit` on its last line, is read whole before it starts.
+
+**Check.** todo: claude-hook could refuse an edit to a shell script that
+a running process executes (`pgrep -f <path>`).
 
 ## Write down what is deferred
 
